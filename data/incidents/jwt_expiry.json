@@ -1,0 +1,66 @@
+{
+  "incident_id": "inc-jwt-003",
+  "category": "jwt_expiry",
+  "alert": {
+    "alert_id": "alt-jwt-003",
+    "service": "auth-gateway",
+    "environment": "prod",
+    "severity": "high",
+    "title": "401 Unauthorized spike on auth-gateway",
+    "description": "92% of authenticated API requests are failing with 401 InvalidToken.",
+    "timestamp": "2026-12-20T01:15:00Z",
+    "metadata": {
+      "version": "v3.1.2"
+    }
+  },
+  "logs": [
+    {
+      "timestamp": "2026-12-20T01:12:00Z",
+      "level": "INFO",
+      "service": "auth-gateway",
+      "trace_id": "tr-3001",
+      "message": "JWKS signing key rotation scheduled for key_id=k-2026-12"
+    },
+    {
+      "timestamp": "2026-12-20T01:14:15Z",
+      "level": "ERROR",
+      "service": "auth-gateway",
+      "trace_id": "tr-3002",
+      "message": "jwt.exceptions.ExpiredSignatureError: Signature has expired (kid=k-2026-11)"
+    },
+    {
+      "timestamp": "2026-12-20T01:14:40Z",
+      "level": "ERROR",
+      "service": "auth-gateway",
+      "trace_id": "tr-3003",
+      "message": "Token validation failed for downstream service orders-api: signing key k-2026-11 expired at 01:00:00Z"
+    }
+  ],
+  "stack_traces": {
+    "tr-3002": "Traceback (most recent call last):\n  File \"/app/auth/verify.py\", line 31, in verify_jwt\n    return jwt.decode(token, public_key, algorithms=[\"RS256\"])\njwt.exceptions.ExpiredSignatureError: Signature has expired"
+  },
+  "metrics": {
+    "auth-gateway": {
+      "time_window": "15m",
+      "cpu_percent": 18.0,
+      "memory_percent": 41.0,
+      "p50_ms": 14.0,
+      "p95_ms": 29.0,
+      "p99_ms": 42.0,
+      "error_rate_percent": 92.4,
+      "active_db_connections": 2,
+      "max_db_connections": 20
+    }
+  },
+  "service_health": {
+    "auth-gateway": {
+      "status": "degraded",
+      "version": "v3.1.2",
+      "restarts": 0,
+      "dependencies": {
+        "jwks-keystore": "key_mismatch",
+        "redis-cache": "healthy"
+      }
+    }
+  }
+}

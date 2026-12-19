@@ -1,0 +1,65 @@
+{
+  "incident_id": "inc-502-004",
+  "category": "upstream_502",
+  "alert": {
+    "alert_id": "alt-502-004",
+    "service": "orders-proxy",
+    "environment": "prod",
+    "severity": "high",
+    "title": "Upstream 502 Bad Gateway on orders-proxy",
+    "description": "Edge proxy returning 502 Bad Gateway when forwarding to payment-processor.",
+    "timestamp": "2026-12-20T01:20:00Z",
+    "metadata": {
+      "upstream": "payment-processor"
+    }
+  },
+  "logs": [
+    {
+      "timestamp": "2026-12-20T01:18:11Z",
+      "level": "WARN",
+      "service": "orders-proxy",
+      "trace_id": "tr-4001",
+      "message": "Upstream payment-processor response slow (1950ms)"
+    },
+    {
+      "timestamp": "2026-12-20T01:19:03Z",
+      "level": "ERROR",
+      "service": "orders-proxy",
+      "trace_id": "tr-4002",
+      "message": "502 Bad Gateway: upstream prematurely closed connection while reading response header from payment-processor:8080"
+    },
+    {
+      "timestamp": "2026-12-20T01:19:22Z",
+      "level": "ERROR",
+      "service": "orders-proxy",
+      "trace_id": "tr-4003",
+      "message": "CircuitBreaker OPEN for upstream payment-processor after 15 consecutive connection resets"
+    }
+  ],
+  "stack_traces": {
+    "tr-4002": "httpx.RemoteProtocolError: Server disconnected without sending a response at /app/proxy/forwarder.py:57"
+  },
+  "metrics": {
+    "orders-proxy": {
+      "time_window": "15m",
+      "cpu_percent": 24.0,
+      "memory_percent": 39.0,
+      "p50_ms": 95.0,
+      "p95_ms": 2050.0,
+      "p99_ms": 3100.0,
+      "error_rate_percent": 68.5,
+      "active_db_connections": 0,
+      "max_db_connections": 0
+    }
+  },
+  "service_health": {
+    "orders-proxy": {
+      "status": "degraded",
+      "version": "v1.4.0",
+      "restarts": 0,
+      "dependencies": {
+        "payment-processor": "unreachable"
+      }
+    }
+  }
+}

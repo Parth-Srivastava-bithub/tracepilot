@@ -1,0 +1,67 @@
+{
+  "incident_id": "inc-oom-002",
+  "category": "oom_killed",
+  "alert": {
+    "alert_id": "alt-oom-002",
+    "service": "recommendation-worker",
+    "environment": "prod",
+    "severity": "critical",
+    "title": "Pod CrashLoopBackOff (OOMKilled) on recommendation-worker",
+    "description": "Kubernetes terminated recommendation-worker pods with exit code 137 during nightly batch refresh.",
+    "timestamp": "2026-12-20T01:10:00Z",
+    "metadata": {
+      "version": "v1.9.0",
+      "exit_code": 137
+    }
+  },
+  "logs": [
+    {
+      "timestamp": "2026-12-20T01:07:02Z",
+      "level": "INFO",
+      "service": "recommendation-worker",
+      "trace_id": "tr-2001",
+      "message": "Loading full product embedding matrix into memory (batch_size=500000)"
+    },
+    {
+      "timestamp": "2026-12-20T01:08:40Z",
+      "level": "WARN",
+      "service": "recommendation-worker",
+      "trace_id": "tr-2002",
+      "message": "RSS memory reached 1.92Gi / 2.00Gi container limit"
+    },
+    {
+      "timestamp": "2026-12-20T01:09:05Z",
+      "level": "ERROR",
+      "service": "recommendation-worker",
+      "trace_id": "tr-2003",
+      "message": "Kernel OOM killer terminated process python (pid 41) reason=OOMKilled exit_code=137"
+    }
+  ],
+  "stack_traces": {
+    "tr-2003": "Process terminated by Linux kernel cgroup memory limit (2048MiB exceeded) during numpy.vstack in /app/worker/embeddings.py:64"
+  },
+  "metrics": {
+    "recommendation-worker": {
+      "time_window": "15m",
+      "cpu_percent": 74.0,
+      "memory_percent": 99.4,
+      "p50_ms": 610.0,
+      "p95_ms": 2100.0,
+      "p99_ms": 3400.0,
+      "error_rate_percent": 41.0,
+      "active_db_connections": 4,
+      "max_db_connections": 20
+    }
+  },
+  "service_health": {
+    "recommendation-worker": {
+      "status": "crash_loop_back_off",
+      "version": "v1.9.0",
+      "restarts": 6,
+      "dependencies": {
+        "feature-store": "healthy",
+        "redis-cache": "healthy"
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "incident_id": "inc-db-001",
+  "category": "db_pool_exhaustion",
+  "alert": {
+    "alert_id": "alt-db-001",
+    "service": "checkout-api",
+    "environment": "prod",
+    "severity": "critical",
+    "title": "High 500 error rate on checkout-api",
+    "description": "5xx error rate jumped to 34% and p99 latency crossed 4.8s after v2.4.1 deploy.",
+    "timestamp": "2026-12-20T01:05:00Z",
+    "metadata": {
+      "version": "v2.4.1",
+      "region": "asia-south1"
+    }
+  },
+  "logs": [
+    {
+      "timestamp": "2026-12-20T01:02:10Z",
+      "level": "INFO",
+      "service": "checkout-api",
+      "trace_id": "tr-1001",
+      "message": "Deployment v2.4.1 started serving traffic"
+    },
+    {
+      "timestamp": "2026-12-20T01:03:45Z",
+      "level": "WARN",
+      "service": "checkout-api",
+      "trace_id": "tr-1002",
+      "message": "DB connection checkout took 1850ms (pool near capacity: 19/20)"
+    },
+    {
+      "timestamp": "2026-12-20T01:04:12Z",
+      "level": "ERROR",
+      "service": "checkout-api",
+      "trace_id": "tr-1003",
+      "message": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached, connection timed out, timeout 30.00"
+    },
+    {
+      "timestamp": "2026-12-20T01:04:30Z",
+      "level": "ERROR",
+      "service": "checkout-api",
+      "trace_id": "tr-1004",
+      "message": "POST /api/v1/checkout failed with 500: unable to acquire connection from orders-db pool"
+    }
+  ],
+  "stack_traces": {
+    "tr-1003": "Traceback (most recent call last):\n  File \"/app/checkout/routes.py\", line 88, in create_order\n    session = db.get_session()\n  File \"/app/checkout/db.py\", line 42, in get_session\n    return pool.connect()\nsqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached, connection timed out, timeout 30.00"
+  },
+  "metrics": {
+    "checkout-api": {
+      "time_window": "15m",
+      "cpu_percent": 32.5,
+      "memory_percent": 58.0,
+      "p50_ms": 420.0,
+      "p95_ms": 3950.0,
+      "p99_ms": 4820.0,
+      "error_rate_percent": 34.2,
+      "active_db_connections": 30,
+      "max_db_connections": 30
+    }
+  },
+  "service_health": {
+    "checkout-api": {
+      "status": "degraded",
+      "version": "v2.4.1",
+      "restarts": 0,
+      "dependencies": {
+        "orders-db": "saturated_connections",
+        "redis-cache": "healthy"
+      }
+    }
+  }
+}

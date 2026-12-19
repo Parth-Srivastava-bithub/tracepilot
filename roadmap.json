@@ -1,0 +1,160 @@
+{
+  "schemaVersion": "1.0",
+  "roadmapId": "tracepilot-sre-triage-7d",
+  "title": "7-Day TracePilot SRE Multi-Agent System",
+  "description": "Project-focused 7-day build of TracePilot: Google ADK multi-agent SRE triage (TriageCoordinator, ParallelInvestigator, RemediationGuard HITL), FastAPI backend, React frontend, 30-50 golden eval suite, Docker, and cloud deployment.",
+  "startDate": "2026-12-20",
+  "tags": ["ADK", "Backend", "Frontend", "Eval", "DevOps"],
+  "phases": [
+    {
+      "id": "p1",
+      "title": "Phase 1: Core Architecture, Diagnostic Tools & ADK Agents",
+      "tasks": [
+        {
+          "id": "p1-t1",
+          "day": 1,
+          "title": "Scaffold repo and define strict Pydantic triage contracts",
+          "tag": "Backend",
+          "estMinutes": 25,
+          "resource": "https://docs.pydantic.dev/latest/",
+          "notes": "Create pyproject.toml, config/env loader, and schemas.py (AlertPayload, EvidenceCitation, RemediationProposal, RootCauseReport)"
+        },
+        {
+          "id": "p1-t2",
+          "day": 1,
+          "title": "Build deterministic incident sandbox and Runbook SOP corpus",
+          "tag": "Backend",
+          "estMinutes": 35,
+          "resource": "https://ai.google.dev/gemini-api/docs",
+          "notes": "Author realistic incident telemetry fixtures (logs, stack traces, metrics, health) and Markdown runbooks for DB pool exhaustion, OOMKilled, JWT expiry, 502, and bad deploy"
+        },
+        {
+          "id": "p1-t3",
+          "day": 2,
+          "title": "Implement typed diagnostic and Runbook RAG tools with trace capture",
+          "tag": "ADK",
+          "estMinutes": 30,
+          "resource": "https://adk.dev",
+          "notes": "Build search_logs, get_stack_trace, get_latency_cpu_metrics, check_service_health, and search_runbooks with raw tool-output logging for grounding verification"
+        },
+        {
+          "id": "p1-t4",
+          "day": 2,
+          "title": "Build ParallelInvestigator with 3 concurrent ADK sub-agents",
+          "tag": "ADK",
+          "estMinutes": 30,
+          "resource": "https://adk.dev",
+          "notes": "Implement LogAnalyzerAgent, MetricsAgent, and RunbookRAGAgent inside ADK ParallelAgent with scoped toolsets and focused system instructions"
+        },
+        {
+          "id": "p1-t5",
+          "day": 3,
+          "title": "Implement TriageCoordinator with structured RootCauseReport output",
+          "tag": "ADK",
+          "estMinutes": 35,
+          "resource": "https://adk.dev",
+          "notes": "Wire TriageCoordinator (LlmAgent) to correlate ParallelInvestigator findings, attach exact EvidenceCitations, and enforce Pydantic output_schema"
+        },
+        {
+          "id": "p1-t6",
+          "day": 3,
+          "title": "Add token/latency telemetry and verify multi-incident agent pipeline",
+          "tag": "ADK",
+          "estMinutes": 25,
+          "resource": "https://adk.dev",
+          "notes": "Capture per-run tool call trajectory, token usage, and latency; verify end-to-end triage across core incident categories"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "title": "Phase 2: RemediationGuard HITL & FastAPI Service",
+      "tasks": [
+        {
+          "id": "p2-t1",
+          "day": 4,
+          "title": "Implement RemediationGuard with HITL approval state machine",
+          "tag": "Backend",
+          "estMinutes": 25,
+          "resource": "https://adk.dev",
+          "notes": "Auto-run safe read-only diagnostics; intercept restart_service, rollback, and scale_up behind PENDING_APPROVAL gate with full audit trail"
+        },
+        {
+          "id": "p2-t2",
+          "day": 4,
+          "title": "Build FastAPI REST backend with CORS and pytest suite",
+          "tag": "Backend",
+          "estMinutes": 35,
+          "resource": "https://fastapi.tiangolo.com/",
+          "notes": "Expose POST /api/triage, GET /api/incidents, GET /api/incidents/{id}, POST /api/approvals/{action_id}/approve|reject; test tools, guardrails, and API endpoints"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Phase 3: React SRE Triage Frontend",
+      "tasks": [
+        {
+          "id": "p3-t1",
+          "day": 5,
+          "title": "Scaffold React app with Incident Trigger and RCA Dashboard",
+          "tag": "Frontend",
+          "estMinutes": 30,
+          "resource": "https://react.dev",
+          "notes": "Create Vite + React frontend with preset incident selector, custom alert JSON trigger, Root Cause summary, confidence badge, and parallel agent findings"
+        },
+        {
+          "id": "p3-t2",
+          "day": 5,
+          "title": "Add Grounded Citations viewer and HITL Approve/Reject controls",
+          "tag": "Frontend",
+          "estMinutes": 30,
+          "resource": "https://react.dev",
+          "notes": "Render verifiable log/metric citation cards, wire Approve/Reject buttons to FastAPI HITL endpoints, and verify full React-to-ADK flow"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Phase 4: Golden Eval Suite, Docker & Cloud Deployment",
+      "tasks": [
+        {
+          "id": "p4-t1",
+          "day": 6,
+          "title": "Build 30-50 golden incident eval scenarios with ground truth",
+          "tag": "Eval",
+          "estMinutes": 25,
+          "resource": "https://adk.dev",
+          "notes": "Create scenarios across DB pool, OOMKilled, JWT expiry, upstream 502, bad deploy, and red-herring alerts with expected trajectories and citations"
+        },
+        {
+          "id": "p4-t2",
+          "day": 6,
+          "title": "Implement eval/run_eval.py covering all 4 evaluation metrics",
+          "tag": "Eval",
+          "estMinutes": 35,
+          "resource": "https://docs.pytest.org/",
+          "notes": "Compute Tool Trajectory Accuracy, LLM-as-a-Judge Root-Cause Accuracy, deterministic Citation Grounding Check, and P95 Latency & Token Cost"
+        },
+        {
+          "id": "p4-t3",
+          "day": 7,
+          "title": "Run full 30-50 eval benchmark and tune agent prompts/guardrails",
+          "tag": "Eval",
+          "estMinutes": 25,
+          "resource": "https://adk.dev",
+          "notes": "Fix grounding or trajectory failures, save baseline scorecard, and add deterministic eval checks to pytest"
+        },
+        {
+          "id": "p4-t4",
+          "day": 7,
+          "title": "Containerize FastAPI + React with Docker and deploy live",
+          "tag": "DevOps",
+          "estMinutes": 35,
+          "resource": "https://cloud.google.com/run/docs",
+          "notes": "Write multi-stage Dockerfile serving React build via FastAPI, polish README with architecture & eval table, push to GitHub, and deploy to Cloud Run or GCP VM"
+        }
+      ]
+    }
+  ]
+}

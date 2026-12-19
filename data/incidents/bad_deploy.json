@@ -1,0 +1,66 @@
+{
+  "incident_id": "inc-dep-005",
+  "category": "bad_deploy",
+  "alert": {
+    "alert_id": "alt-dep-005",
+    "service": "billing-service",
+    "environment": "prod",
+    "severity": "critical",
+    "title": "billing-service failing startup health checks after deploy v4.0.0",
+    "description": "New release v4.0.0 is crashing with KeyError on every invoice request.",
+    "timestamp": "2026-12-20T01:25:00Z",
+    "metadata": {
+      "version": "v4.0.0",
+      "previous_version": "v3.9.4"
+    }
+  },
+  "logs": [
+    {
+      "timestamp": "2026-12-20T01:22:00Z",
+      "level": "INFO",
+      "service": "billing-service",
+      "trace_id": "tr-5001",
+      "message": "Rolled out release v4.0.0 (image sha256:9ab31f)"
+    },
+    {
+      "timestamp": "2026-12-20T01:23:14Z",
+      "level": "ERROR",
+      "service": "billing-service",
+      "trace_id": "tr-5002",
+      "message": "KeyError: 'STRIPE_WEBHOOK_V2_SECRET' missing in production environment config"
+    },
+    {
+      "timestamp": "2026-12-20T01:24:01Z",
+      "level": "ERROR",
+      "service": "billing-service",
+      "trace_id": "tr-5003",
+      "message": "Readiness probe /healthz returned 500 Internal Server Error on v4.0.0"
+    }
+  ],
+  "stack_traces": {
+    "tr-5002": "Traceback (most recent call last):\n  File \"/app/billing/invoices.py\", line 19, in handle_webhook\n    secret = os.environ[\"STRIPE_WEBHOOK_V2_SECRET\"]\nKeyError: 'STRIPE_WEBHOOK_V2_SECRET'"
+  },
+  "metrics": {
+    "billing-service": {
+      "time_window": "15m",
+      "cpu_percent": 12.0,
+      "memory_percent": 33.0,
+      "p50_ms": 18.0,
+      "p95_ms": 45.0,
+      "p99_ms": 88.0,
+      "error_rate_percent": 100.0,
+      "active_db_connections": 1,
+      "max_db_connections": 20
+    }
+  },
+  "service_health": {
+    "billing-service": {
+      "status": "unhealthy",
+      "version": "v4.0.0",
+      "restarts": 3,
+      "dependencies": {
+        "billing-db": "healthy"
+      }
+    }
+  }
+}
