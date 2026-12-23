@@ -13,7 +13,7 @@ export default function App() {
   const [alertJson, setAlertJson] = useState(""); // Editable JSON inside collapsible Advanced box
   const [showAdvanced, setShowAdvanced] = useState(false); // Keep JSON tucked away by default
   const [selectedModel, setSelectedModel] = useState("groq/openai/gpt-oss-120b"); // Active LLM model
-  const [apiKey, setApiKey] = useState(""); // Optional BYOK API key (kept only in memory)
+  const [apiKeys, setApiKeys] = useState({ groq: "", openai: "", gemini: "" }); // Remember key per provider
   const [activeTab, setActiveTab] = useState("summary"); // "summary" | "logs"
   const [incidents, setIncidents] = useState([]); // Triage history list
   const [activeBundle, setActiveBundle] = useState(null); // Currently viewed incident bundle
@@ -53,6 +53,14 @@ export default function App() {
     }
   }
 
+  // Derive active provider key ("groq" | "openai" | "gemini") from selectedModel
+  const activeProvider = selectedModel.startsWith("openai/")
+    ? "openai"
+    : selectedModel.startsWith("gemini/")
+      ? "gemini"
+      : "groq";
+  const currentApiKey = apiKeys[activeProvider] || "";
+
   // Run POST /api/triage and switch straight to Tab 1 (Summary & Fix)
   async function handleRunTriage() {
     setError("");
@@ -66,7 +74,7 @@ export default function App() {
 
     setLoading(true);
     try {
-      const bundle = await runTriage(parsedAlert, { model: selectedModel, apiKey });
+      const bundle = await runTriage(parsedAlert, { model: selectedModel, apiKey: currentApiKey });
       setActiveBundle(bundle);
       setActiveTab("summary");
       setIncidents((prev) => [bundle, ...prev.filter((i) => i.incident_id !== bundle.incident_id)]);
@@ -173,14 +181,16 @@ export default function App() {
             </select>
 
             <label className="label" htmlFor="api-key-input">
-              API Key (optional BYOK)
+              {activeProvider.toUpperCase()} API Key (optional BYOK)
             </label>
             <input
               id="api-key-input"
               type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Leave empty to use server .env"
+              value={currentApiKey}
+              onChange={(e) =>
+                setApiKeys((prev) => ({ ...prev, [activeProvider]: e.target.value }))
+              }
+              placeholder={`Leave empty to use server ${activeProvider.toUpperCase()} key`}
             />
 
             <button
