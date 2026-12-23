@@ -2,6 +2,7 @@
 
 from __future__ import annotations  # Enable modern type hint syntax cleanly
 
+from collections.abc import AsyncGenerator  # Used for run_triage_stream() SSE event streaming
 import json  # Used to format incoming AlertPayload as clean JSON for agent prompts
 import time  # Used to measure end-to-end triage latency in milliseconds
 from typing import Any  # Flexible types for runner and telemetry helpers
@@ -10,7 +11,9 @@ from google.adk.agents import LlmAgent, ParallelAgent, SequentialAgent  # Core A
 from google.adk.runners import InMemoryRunner  # Local in-memory runner that executes ADK agent pipelines
 from google.genai import types  # ADK message wrapper (Content + Part)
 
+from tracepilot.axiom_tools import get_axiom_schema, run_axiom_apl  # Dynamic Axiom APL tools
 from tracepilot.config import Settings, get_settings  # Loads model settings and API keys
+from tracepilot.github_tools import get_file_snippet, get_recent_commits  # Read-only GitHub correlation
 from tracepilot.llm import build_fallback_llm  # Groq -> OpenAI -> Gemini -> Groq retry wrapper
 from tracepilot.schemas import AlertPayload, RootCauseReport, TelemetrySummary  # Strict data contracts
 from tracepilot.tools import (  # 5 custom diagnostic & RAG tools + trace capture context
@@ -31,18 +34,26 @@ def build_triage_pipeline(settings: Settings | None = None) -> SequentialAgent:
     cfg = settings or get_settings()  # Load configuration and export provider API keys
     shared_llm = build_fallback_llm(cfg)  # Shared fallback LLM (Groq -> OpenAI -> Gemini -> Groq retry)
 
-    # Sub-agent 1: Investigates application logs and stack traces
+    # Build LogAnalyzerAgent's toolset dynamically: always include core log tools, plus Axiom/GitHub if configured
+    log_tools: list[Any] = [search_logs, get_stack_trace]
+    if cfg.axiom_token and cfg.axiom_dataset:
+        log_tools.extend([get_axiom_schema, run_axiom_apl])
+    if cfg.github_repo:
+        log_tools.extend([get_recent_commits, get_file_snippet])
+
+    # Sub-agent 1: Investigates application logs, stack traces, Axiom APL, and recent commits
     log_analyzer = LlmAgent(
         name="LogAnalyzerAgent",  # Unique sub-agent name in ADK
         model=shared_llm,  # Uses our multi-provider fallback LLM
-        description="Searches service logs and stack traces for errors and exception patterns.",
+        description="Searches service logs, stack traces, Axiom APL, and recent GitHub commits.",
         instruction=(
             "You are a senior SRE log investigator. For the alerted service, call `search_logs` "
-            "once and `get_stack_trace` once (do not loop repeatedly). Include each key log's exact "
-            "raw `message` string and each exact traceback line inside quotes, without adding bullets, "
-            "timestamps, or combining separate lines."
+            "once and `get_stack_trace` once (do not loop repeatedly). If `run_axiom_apl` or "
+            "`get_recent_commits` are available, use them to drill down into error spikes or recent "
+            "code changes. Include each key log's exact raw `message` string and each exact traceback "
+            "line inside quotes, without adding bullets, timestamps, or combining separate lines."
         ),
-        tools=[search_logs, get_stack_trace],  # Scoped strictly to log and stack trace tools
+        tools=log_tools,  # Scoped to log, stack trace, and optional Axiom/GitHub tools
         output_key="log_findings",  # Saves summary into session state["log_findings"]
     )
 
@@ -238,3 +249,84 @@ async def run_triage(
     )
 
     return report, recorder.raw_outputs  # Return validated report + raw tool outputs for grounding checks
+
+
+async def run_triage_stream(
+    alert: AlertPayload,
+    settings: Settings | None = None,
+    incident_fixture: dict[str, Any] | None = None,
+) -> AsyncGenerator[dict[str, Any], None]:
+    """Stream live agent progress events (agent_start, tool_call, complete) for SSE UI."""
+    cfg = settings or get_settings()
+    pipeline = build_triage_pipeline(cfg)
+    runner = InMemoryRunner(agent=pipeline, app_name="tracepilot")
+    session = await runner.session_service.create_session(
+        app_name="tracepilot",
+        user_id="sre-operator",
+        state={
+            "log_findings": "No log findings captured.",
+            "metrics_findings": "No metrics findings captured.",
+            "runbook_findings": "No runbook findings captured.",
+        },
+    )
+    alert_message = types.Content(
+        role="user",
+        parts=[
+            types.Part(
+                text=(
+                    "Triage this production incident alert and identify the root cause:\n"
+                    f"{json.dumps(alert.model_dump(mode='json'), indent=2)}"
+                )
+            )
+        ],
+    )
+
+    yield {"type": "agent_start", "message": f"Starting ParallelInvestigator on {alert.service}..."}
+    start_time = time.perf_counter()
+    events: list[Any] = []
+    coordinator_text = ""
+    seen_agents: set[str] = set()
+
+    with capture_tool_traces(incident=incident_fixture) as recorder:
+        async for event in runner.run_async(
+            user_id=session.user_id,
+            session_id=session.id,
+            new_message=alert_message,
+        ):
+            events.append(event)
+            author = getattr(event, "author", "") or ""
+            if author and author not in seen_agents:
+                seen_agents.add(author)
+                yield {"type": "agent_start", "agent": author, "message": f"{author} started"}
+
+            if event.content and event.content.parts:
+                for part in event.content.parts:
+                    fc = getattr(part, "function_call", None)
+                    if fc:
+                        yield {
+                            "type": "tool_call",
+                            "agent": author,
+                            "tool": fc.name,
+                            "args": dict(fc.args or {}),
+                        }
+                if author == "TriageCoordinator":
+                    text_parts = [p.text for p in event.content.parts if getattr(p, "text", None)]
+                    if text_parts:
+                        coordinator_text = "".join(text_parts)
+
+    duration_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+    if not coordinator_text:
+        raise RuntimeError("TriageCoordinator completed without producing a RootCauseReport.")
+
+    report = RootCauseReport.model_validate_json(_extract_json_object(coordinator_text))
+    prompt_tokens, completion_tokens, total_tokens = _extract_token_usage(events)
+    estimated_cost = round((total_tokens / 1_000_000.0) * BLENDED_COST_PER_1M_TOKENS, 6)
+    report.telemetry = TelemetrySummary(
+        duration_ms=duration_ms,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+        estimated_cost_usd=estimated_cost,
+        tool_calls=recorder.tool_names,
+    )
+    yield {"type": "complete", "report": report, "raw_outputs": recorder.raw_outputs}

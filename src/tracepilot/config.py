@@ -40,6 +40,14 @@ class Settings(BaseSettings):
     gemini_fallback_model: str = "gemini/gemini-2.5-flash"  # Third Gemini fallback model
     judge_model: str = "groq/openai/gpt-oss-120b"  # Model used for eval LLM-as-a-Judge
 
+    # Optional v2 Agentic integrations (Axiom.co APL, GitHub commit correlation, Watchdog)
+    axiom_token: str = ""  # Loaded from AXIOM_TOKEN in .env
+    axiom_dataset: str = ""  # Loaded from AXIOM_DATASET in .env
+    axiom_url: str = "https://api.axiom.co"  # Axiom API base URL
+    github_token: str = ""  # Optional read-only GitHub PAT for commit/file correlation
+    github_repo: str = ""  # Optional "owner/repo" (e.g. "Parth-Srivastava-bithub/GPU_AGGREGATOR")
+    watchdog_enabled: bool = False  # Zero-LLM-cost Docker health poller (enable on VM if desired)
+
     # Folder paths for incident JSON fixtures and Markdown SOP runbooks
     data_dir: Path = PROJECT_ROOT / "data"  # Points to <repo>/data
     runbooks_dir: Path = PROJECT_ROOT / "runbooks"  # Points to <repo>/runbooks

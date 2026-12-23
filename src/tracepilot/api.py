@@ -2,18 +2,21 @@
 
 from __future__ import annotations  # Enable modern type hint syntax cleanly
 
+import json  # Used to serialize SSE stream events
 from typing import Any  # Flexible JSON response typing
 
 from fastapi import FastAPI, Header, HTTPException  # FastAPI web framework, headers, and HTTP errors
 from fastapi.middleware.cors import CORSMiddleware  # Allows React dev server (localhost:5173) to call API
-from fastapi.responses import FileResponse  # Serves built React index.html in production/Docker
+from fastapi.responses import FileResponse, StreamingResponse  # Serves built React UI and SSE streams
 from fastapi.staticfiles import StaticFiles  # Serves built JS/CSS assets from frontend/dist/assets
 
-from tracepilot.agents import run_triage  # Runs ADK ParallelInvestigator + TriageCoordinator
+from tracepilot.agents import run_triage, run_triage_stream  # ADK pipeline + live SSE stream
 from tracepilot.config import PROJECT_ROOT, configure_logging  # Configures logging and resolves repo paths
 from tracepilot.guardrails import RemediationGuard  # HITL safety gate and in-memory incident store
+from tracepilot.memory import save_learned_incident  # Saves approved postmortems to runbooks/learned_incidents.md
 from tracepilot.sandbox import list_incident_alerts  # Loads preset sample alerts from data/incidents/
 from tracepilot.schemas import AlertPayload, ApprovalDecision  # Strict Pydantic request contracts
+from tracepilot.watchdog import WatchdogMonitor  # Zero-LLM-cost Docker health poller
 
 configure_logging()  # Initialize logging format when FastAPI module loads
 
@@ -34,6 +37,7 @@ app.add_middleware(
 
 # Single guard instance holding active incidents, HITL pending actions, and audit log
 guard = RemediationGuard()
+watchdog = WatchdogMonitor()
 
 
 @app.get("/api/health")
@@ -87,6 +91,52 @@ async def trigger_triage(
     return guard.process_report(alert, report, raw_outputs)  # Gate risky actions and return incident bundle
 
 
+@app.post("/api/triage/stream")
+async def stream_triage(
+    alert: AlertPayload,
+    x_tracepilot_model: str | None = Header(default=None),
+    x_tracepilot_api_key: str | None = Header(default=None),
+) -> StreamingResponse:
+    """Stream live agent thinking, tool calls, and final incident bundle via SSE."""
+    from tracepilot.config import get_settings
+
+    settings = get_settings()
+    if x_tracepilot_model or x_tracepilot_api_key:
+        model_choice = (x_tracepilot_model or settings.llm_model).strip()
+        updates: dict[str, Any] = {"llm_model": model_choice}
+        if x_tracepilot_api_key and x_tracepilot_api_key.strip():
+            key = x_tracepilot_api_key.strip()
+            if model_choice.startswith("openai/"):
+                updates["openai_api_key"] = key
+                updates["openai_model"] = model_choice
+            elif model_choice.startswith("gemini/"):
+                updates["gemini_api_key"] = key
+                updates["gemini_fallback_model"] = model_choice
+            else:
+                updates["groq_api_key"] = key
+        settings = settings.model_copy(update=updates)
+        settings.export_env_keys()
+
+    async def event_generator():
+        try:
+            async for item in run_triage_stream(alert, settings=settings):
+                if item["type"] == "complete":
+                    bundle = guard.process_report(alert, item["report"], item["raw_outputs"])
+                    yield f"data: {json.dumps({'type': 'complete', 'bundle': bundle})}\n\n"
+                else:
+                    yield f"data: {json.dumps(item)}\n\n"
+        except Exception as exc:
+            yield f"data: {json.dumps({'type': 'error', 'detail': str(exc)})}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+@app.get("/api/watchdog/alerts")
+def get_watchdog_alerts() -> list[dict[str, Any]]:
+    """Zero-LLM-cost scan of running containers for crashes or unhealthy states."""
+    return watchdog.scan_once()
+
+
 @app.get("/api/incidents")
 def list_incidents() -> list[dict[str, Any]]:
     """List all triaged incidents stored in memory (newest first)."""
@@ -108,6 +158,10 @@ def approve_remediation(action_id: str, decision: ApprovalDecision | None = None
     payload = decision or ApprovalDecision()  # Use default reviewer/comment if body omitted
     try:
         result = guard.approve_action(action_id, payload)  # Transition state and record audit log
+        # Save resolved incident to episodic memory (runbooks/learned_incidents.md)
+        bundle = result["incident"]
+        rec = guard.incidents[bundle["incident_id"]]
+        save_learned_incident(rec.alert, rec.report, resolution_note=payload.comment or result["audit"]["comment"])
         return {
             "action": result["action"].model_dump(mode="json"),  # Updated action JSON
             "audit": result["audit"],  # New audit entry

@@ -3,8 +3,9 @@ import {
   approveAction,
   fetchIncidents,
   fetchPresets,
+  fetchWatchdogAlerts,
   rejectAction,
-  runTriage,
+  streamTriage,
 } from "./api.js"; // FastAPI client helpers
 
 export default function App() {
@@ -19,6 +20,8 @@ export default function App() {
   const [activeBundle, setActiveBundle] = useState(null); // Currently viewed incident bundle
   const [reviewer, setReviewer] = useState("oncall-sre"); // Operator name for HITL audit log
   const [loading, setLoading] = useState(false); // True while ADK agents run
+  const [streamEvents, setStreamEvents] = useState([]); // Live SSE agent thinking/tool-call feed
+  const [watchdogAlerts, setWatchdogAlerts] = useState([]); // Zero-LLM-cost container alerts
   const [actionBusyId, setActionBusyId] = useState(""); // Active HITL button lock
   const [error, setError] = useState(""); // Error banner string
 
@@ -26,8 +29,13 @@ export default function App() {
   useEffect(() => {
     async function init() {
       try {
-        const [presetList, historyList] = await Promise.all([fetchPresets(), fetchIncidents()]);
+        const [presetList, historyList, wdAlerts] = await Promise.all([
+          fetchPresets(),
+          fetchIncidents(),
+          fetchWatchdogAlerts().catch(() => []),
+        ]);
         setPresets(presetList);
+        setWatchdogAlerts(wdAlerts);
         if (presetList.length > 0) {
           setSelectedPresetId(presetList[0].alert_id);
           setAlertJson(JSON.stringify(presetList[0], null, 2));
@@ -73,11 +81,22 @@ export default function App() {
     }
 
     setLoading(true);
+    setStreamEvents([]);
     try {
-      const bundle = await runTriage(parsedAlert, { model: selectedModel, apiKey: currentApiKey });
-      setActiveBundle(bundle);
-      setActiveTab("summary");
-      setIncidents((prev) => [bundle, ...prev.filter((i) => i.incident_id !== bundle.incident_id)]);
+      const bundle = await streamTriage(parsedAlert, {
+        model: selectedModel,
+        apiKey: currentApiKey,
+        onEvent: (evt) => {
+          if (evt.type !== "complete") {
+            setStreamEvents((prev) => [...prev, evt]);
+          }
+        },
+      });
+      if (bundle) {
+        setActiveBundle(bundle);
+        setActiveTab("summary");
+        setIncidents((prev) => [bundle, ...prev.filter((i) => i.incident_id !== bundle.incident_id)]);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -137,6 +156,9 @@ export default function App() {
           </div>
         </div>
         <div className="topbar-right">
+          {watchdogAlerts.length > 0 && (
+            <span className="badge badge-danger">Watchdog: {watchdogAlerts.length} Down</span>
+          )}
           <span className="badge badge-ok">
             <span className="status-dot" />
             API Ready
@@ -244,6 +266,18 @@ export default function App() {
 
         {/* RIGHT MAIN WORKSPACE */}
         <main>
+          {loading && streamEvents.length > 0 && (
+            <section className="card">
+              <h2 className="card-title">Live Agent Stream</h2>
+              {streamEvents.map((evt, idx) => (
+                <div className="muted-text" key={idx} style={{ fontFamily: "monospace", fontSize: "0.78rem" }}>
+                  {evt.type === "tool_call"
+                    ? `• [${evt.agent}] ${evt.tool}(${JSON.stringify(evt.args)})`
+                    : `• ${evt.message}`}
+                </div>
+              ))}
+            </section>
+          )}
           {!report ? (
             <section className="card">
               <h2 className="card-title">Ready to Diagnose</h2>

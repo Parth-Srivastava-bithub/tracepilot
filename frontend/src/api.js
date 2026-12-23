@@ -43,6 +43,48 @@ export function approveAction(actionId, reviewer, comment = "") {
   });
 }
 
+export function fetchWatchdogAlerts() {
+  return request("/watchdog/alerts"); // Zero-LLM-cost container anomaly check
+}
+
+export async function streamTriage(alertPayload, { model = "", apiKey = "", onEvent } = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (model) headers["X-TracePilot-Model"] = model;
+  if (apiKey) headers["X-TracePilot-Api-Key"] = apiKey;
+
+  const response = await fetch(`${API_BASE}/triage/stream`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(alertPayload),
+  });
+  if (!response.ok || !response.body) {
+    throw new Error(`Stream failed with status ${response.status}`);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalBundle = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const chunks = buffer.split("\n\n");
+    buffer = chunks.pop() || "";
+
+    for (const chunk of chunks) {
+      const line = chunk.trim();
+      if (!line.startsWith("data:")) continue;
+      const evt = JSON.parse(line.slice(5).trim());
+      if (onEvent) onEvent(evt);
+      if (evt.type === "error") throw new Error(evt.detail || "Triage stream error");
+      if (evt.type === "complete") finalBundle = evt.bundle;
+    }
+  }
+  return finalBundle;
+}
+
 export function rejectAction(actionId, reviewer, comment = "") {
   return request(`/approvals/${encodeURIComponent(actionId)}/reject`, {
     method: "POST", // Reject a PENDING_APPROVAL risky remediation
