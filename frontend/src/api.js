@@ -24,9 +24,14 @@ export function fetchIncidents() {
   return request("/incidents"); // Load previously triaged incident bundles
 }
 
-export function runTriage(alertPayload) {
+export function runTriage(alertPayload, { model = "", apiKey = "" } = {}) {
+  const headers = {}; // Optional BYOK headers sent per request (never saved on server)
+  if (model) headers["X-TracePilot-Model"] = model;
+  if (apiKey) headers["X-TracePilot-Api-Key"] = apiKey;
+
   return request("/triage", {
     method: "POST", // Trigger ADK ParallelInvestigator + TriageCoordinator
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(alertPayload), // Send AlertPayload JSON
   });
 }

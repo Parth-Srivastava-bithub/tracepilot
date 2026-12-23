@@ -30,7 +30,7 @@ def test_health_and_presets_endpoints():  # Verify /api/health and /api/presets 
 def test_triage_and_hitl_approval_flow(monkeypatch):  # Test POST /api/triage and /approve /reject
     api_module.guard = RemediationGuard()  # Start with clean in-memory store
 
-    async def fake_run_triage(alert):  # Deterministic mock avoiding live LLM API calls in unit tests
+    async def fake_run_triage(alert, settings=None):  # Deterministic mock avoiding live LLM API calls in unit tests
         report = RootCauseReport(
             incident_id="inc-api-test",
             summary="DB pool exhausted",

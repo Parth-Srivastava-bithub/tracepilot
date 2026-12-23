@@ -4,7 +4,7 @@ from __future__ import annotations  # Enable modern type hint syntax cleanly
 
 from typing import Any  # Flexible JSON response typing
 
-from fastapi import FastAPI, HTTPException  # FastAPI web framework and HTTP error helper
+from fastapi import FastAPI, Header, HTTPException  # FastAPI web framework, headers, and HTTP errors
 from fastapi.middleware.cors import CORSMiddleware  # Allows React dev server (localhost:5173) to call API
 from fastapi.responses import FileResponse  # Serves built React index.html in production/Docker
 from fastapi.staticfiles import StaticFiles  # Serves built JS/CSS assets from frontend/dist/assets
@@ -55,10 +55,33 @@ def get_presets() -> list[dict[str, Any]]:
 
 
 @app.post("/api/triage")
-async def trigger_triage(alert: AlertPayload) -> dict[str, Any]:
-    """Run ADK multi-agent triage on an incoming alert and apply HITL RemediationGuard."""
+async def trigger_triage(
+    alert: AlertPayload,
+    x_tracepilot_model: str | None = Header(default=None),
+    x_tracepilot_api_key: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Run ADK multi-agent triage on an incoming alert with optional BYOK model & API key headers."""
+    from tracepilot.config import get_settings
+
+    settings = get_settings()
+    if x_tracepilot_model or x_tracepilot_api_key:
+        model_choice = (x_tracepilot_model or settings.llm_model).strip()
+        updates: dict[str, Any] = {"llm_model": model_choice}
+        if x_tracepilot_api_key and x_tracepilot_api_key.strip():
+            key = x_tracepilot_api_key.strip()
+            if model_choice.startswith("openai/"):
+                updates["openai_api_key"] = key
+                updates["openai_model"] = model_choice
+            elif model_choice.startswith("gemini/"):
+                updates["gemini_api_key"] = key
+                updates["gemini_fallback_model"] = model_choice
+            else:
+                updates["groq_api_key"] = key
+        settings = settings.model_copy(update=updates)
+        settings.export_env_keys()
+
     try:
-        report, raw_outputs = await run_triage(alert)  # Execute 3 parallel sub-agents + coordinator
+        report, raw_outputs = await run_triage(alert, settings=settings)  # Execute 3 parallel sub-agents + coordinator
     except Exception as exc:  # Surface model/pipeline errors cleanly to API caller
         raise HTTPException(status_code=502, detail=f"Triage pipeline failed: {exc}") from exc
     return guard.process_report(alert, report, raw_outputs)  # Gate risky actions and return incident bundle

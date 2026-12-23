@@ -12,6 +12,8 @@ export default function App() {
   const [selectedPresetId, setSelectedPresetId] = useState(""); // Active preset dropdown value
   const [alertJson, setAlertJson] = useState(""); // Editable JSON inside collapsible Advanced box
   const [showAdvanced, setShowAdvanced] = useState(false); // Keep JSON tucked away by default
+  const [selectedModel, setSelectedModel] = useState("groq/openai/gpt-oss-120b"); // Active LLM model
+  const [apiKey, setApiKey] = useState(""); // Optional BYOK API key (kept only in memory)
   const [activeTab, setActiveTab] = useState("summary"); // "summary" | "logs"
   const [incidents, setIncidents] = useState([]); // Triage history list
   const [activeBundle, setActiveBundle] = useState(null); // Currently viewed incident bundle
@@ -64,7 +66,7 @@ export default function App() {
 
     setLoading(true);
     try {
-      const bundle = await runTriage(parsedAlert);
+      const bundle = await runTriage(parsedAlert, { model: selectedModel, apiKey });
       setActiveBundle(bundle);
       setActiveTab("summary");
       setIncidents((prev) => [bundle, ...prev.filter((i) => i.incident_id !== bundle.incident_id)]);
@@ -152,6 +154,34 @@ export default function App() {
                 </option>
               ))}
             </select>
+
+            <label className="label" htmlFor="model-select">
+              Model
+            </label>
+            <select
+              id="model-select"
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+            >
+              <option value="groq/openai/gpt-oss-120b">Groq · GPT-OSS-120B (default)</option>
+              <option value="groq/openai/gpt-oss-20b">Groq · GPT-OSS-20B (fast)</option>
+              <option value="groq/llama-3.3-70b-versatile">Groq · Llama 3.3 70B</option>
+              <option value="openai/gpt-4o-mini">OpenAI · GPT-4o mini</option>
+              <option value="openai/gpt-4o">OpenAI · GPT-4o</option>
+              <option value="gemini/gemini-2.5-flash">Gemini · 2.5 Flash</option>
+              <option value="gemini/gemini-2.5-pro">Gemini · 2.5 Pro</option>
+            </select>
+
+            <label className="label" htmlFor="api-key-input">
+              API Key (optional BYOK)
+            </label>
+            <input
+              id="api-key-input"
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Leave empty to use server .env"
+            />
 
             <button
               type="button"
