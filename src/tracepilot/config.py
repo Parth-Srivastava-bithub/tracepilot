@@ -8,8 +8,9 @@ from pathlib import Path  # Clean, cross-platform way to handle file/folder path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict  # Auto-loads values from .env into typed fields
 
-# Find the root folder of the repo (config.py -> tracepilot -> src -> logger_agents)
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# Resolve repo root cleanly in both editable dev mode (src/) and site-packages Docker installs (WORKDIR /app)
+_SOURCE_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = _SOURCE_ROOT if (_SOURCE_ROOT / "data").exists() else Path.cwd()
 
 
 class Settings(BaseSettings):
@@ -24,13 +25,20 @@ class Settings(BaseSettings):
 
     app_name: str = "TracePilot"  # Application display name
     tracepilot_env: str = "dev"  # Current environment (dev / prod)
+    tracepilot_mode: str = "sandbox"  # "sandbox" (JSON fixtures/eval) or "docker" (live containers)
     log_level: str = "INFO"  # Default logging verbosity (INFO, DEBUG, WARNING, etc.)
 
-    # API keys and model names (defaulting to Groq via LiteLLM)
-    groq_api_key: str = ""  # Loaded from GROQ_API_KEY in .env
-    google_api_key: str = ""  # Optional: loaded from GOOGLE_API_KEY if using Gemini
-    llm_model: str = "groq/llama-3.3-70b-versatile"  # Main model used by the agents
-    judge_model: str = "groq/llama-3.3-70b-versatile"  # Model used for eval LLM-as-a-Judge
+    # API keys for our 3-provider fallback chain (Groq -> OpenAI -> Gemini -> Groq retry)
+    groq_api_key: str = ""  # Primary provider key loaded from GROQ_API_KEY in .env
+    openai_api_key: str = ""  # Secondary provider key loaded from OPENAI_API_KEY in .env
+    gemini_api_key: str = ""  # Third provider key loaded from GEMINI_API_KEY in .env
+    google_api_key: str = ""  # Optional alias for Gemini API key (GOOGLE_API_KEY)
+
+    # Model identifiers in LiteLLM format for each provider
+    llm_model: str = "groq/openai/gpt-oss-120b"  # Primary Groq model used by agents
+    openai_model: str = "openai/gpt-4o-mini"  # Secondary OpenAI fallback model
+    gemini_fallback_model: str = "gemini/gemini-2.5-flash"  # Third Gemini fallback model
+    judge_model: str = "groq/openai/gpt-oss-120b"  # Model used for eval LLM-as-a-Judge
 
     # Folder paths for incident JSON fixtures and Markdown SOP runbooks
     data_dir: Path = PROJECT_ROOT / "data"  # Points to <repo>/data
@@ -38,16 +46,21 @@ class Settings(BaseSettings):
 
     def export_env_keys(self) -> None:
         """Put API keys into os.environ so Google ADK and LiteLLM can read them."""
-        if self.groq_api_key and not os.environ.get("GROQ_API_KEY"):  # If Groq key exists and isn't already exported
-            os.environ["GROQ_API_KEY"] = self.groq_api_key  # Export GROQ_API_KEY for LiteLLM
-        if self.google_api_key and not os.environ.get("GOOGLE_API_KEY"):  # If Google key exists and isn't exported
-            os.environ["GOOGLE_API_KEY"] = self.google_api_key  # Export GOOGLE_API_KEY for Google ADK
+        if self.groq_api_key and not os.environ.get("GROQ_API_KEY"):  # Export Groq key if present
+            os.environ["GROQ_API_KEY"] = self.groq_api_key  # LiteLLM reads GROQ_API_KEY
+        if self.openai_api_key and not os.environ.get("OPENAI_API_KEY"):  # Export OpenAI key if present
+            os.environ["OPENAI_API_KEY"] = self.openai_api_key  # LiteLLM reads OPENAI_API_KEY
+        gemini_key = self.gemini_api_key or self.google_api_key  # Prefer GEMINI_API_KEY, fallback to GOOGLE_API_KEY
+        if gemini_key and not os.environ.get("GEMINI_API_KEY"):  # Export GEMINI_API_KEY for LiteLLM Gemini calls
+            os.environ["GEMINI_API_KEY"] = gemini_key  # LiteLLM reads GEMINI_API_KEY
+        if gemini_key and not os.environ.get("GOOGLE_API_KEY"):  # Export GOOGLE_API_KEY for native ADK Gemini calls
+            os.environ["GOOGLE_API_KEY"] = gemini_key  # Google ADK/genai reads GOOGLE_API_KEY
 
 
 def get_settings() -> Settings:
     """Create Settings and make sure API keys are available in os.environ."""
     settings = Settings()  # Instantiate Settings (reads .env automatically)
-    settings.export_env_keys()  # Ensure keys are visible in os.environ
+    settings.export_env_keys()  # Ensure all provider keys are visible in os.environ
     return settings  # Return the ready-to-use settings object
 
 

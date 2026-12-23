@@ -1,0 +1,2690 @@
+[
+  {
+    "incident_id": "eval-db_poo-001",
+    "category": "db_pool_exhaustion",
+    "alert": {
+      "alert_id": "alt-001",
+      "service": "checkout-api",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "High 500 error spike and DB timeouts on checkout-api",
+      "description": "checkout-api error rate jumped above 30% with p99 latency > 4820ms after v2.4.1 rollout.",
+      "timestamp": "2026-12-23T10:01:00Z",
+      "metadata": {
+        "version": "v2.4.1",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:00:10Z",
+        "level": "INFO",
+        "service": "checkout-api",
+        "trace_id": "tr-100",
+        "message": "Release v2.4.1 started serving traffic"
+      },
+      {
+        "timestamp": "2026-12-23T10:01:20Z",
+        "level": "WARN",
+        "service": "checkout-api",
+        "trace_id": "tr-101",
+        "message": "DB pool near saturation (29/30)"
+      },
+      {
+        "timestamp": "2026-12-23T10:02:05Z",
+        "level": "ERROR",
+        "service": "checkout-api",
+        "trace_id": "tr-101",
+        "message": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached"
+      }
+    ],
+    "stack_traces": {
+      "tr-101": "File '/app/checkout-api/db.py', line 44, in acquire_conn\nsqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached"
+    },
+    "metrics": {
+      "checkout-api": {
+        "time_window": "15m",
+        "cpu_percent": 31.0,
+        "memory_percent": 56.0,
+        "p50_ms": 380.0,
+        "p95_ms": 4220.0,
+        "p99_ms": 4820.0,
+        "error_rate_percent": 34.5,
+        "active_db_connections": 30,
+        "max_db_connections": 30
+      }
+    },
+    "service_health": {
+      "checkout-api": {
+        "status": "degraded",
+        "version": "v2.4.1",
+        "restarts": 0,
+        "dependencies": {
+          "orders-db": "saturated_connections",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "db_pool_exhaustion",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Database connection pool on checkout-api (orders-db) is 100% exhausted (30/30) following release v2.4.1, causing request timeouts and 500 errors.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-db_poo-002",
+    "category": "db_pool_exhaustion",
+    "alert": {
+      "alert_id": "alt-002",
+      "service": "orders-api",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "High 500 error spike and DB timeouts on orders-api",
+      "description": "orders-api error rate jumped above 30% with p99 latency > 5120ms after v3.2.0 rollout.",
+      "timestamp": "2026-12-23T10:02:00Z",
+      "metadata": {
+        "version": "v3.2.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:00:10Z",
+        "level": "INFO",
+        "service": "orders-api",
+        "trace_id": "tr-200",
+        "message": "Release v3.2.0 started serving traffic"
+      },
+      {
+        "timestamp": "2026-12-23T10:01:20Z",
+        "level": "WARN",
+        "service": "orders-api",
+        "trace_id": "tr-201",
+        "message": "DB pool near saturation (49/50)"
+      },
+      {
+        "timestamp": "2026-12-23T10:02:05Z",
+        "level": "ERROR",
+        "service": "orders-api",
+        "trace_id": "tr-201",
+        "message": "HikariPool-1 - Connection is not available, request timed out after 30000ms"
+      }
+    ],
+    "stack_traces": {
+      "tr-201": "File '/app/orders-api/db.py', line 44, in acquire_conn\nHikariPool-1 - Connection is not available, request timed out after 30000ms"
+    },
+    "metrics": {
+      "orders-api": {
+        "time_window": "15m",
+        "cpu_percent": 31.0,
+        "memory_percent": 56.0,
+        "p50_ms": 380.0,
+        "p95_ms": 4520.0,
+        "p99_ms": 5120.0,
+        "error_rate_percent": 34.5,
+        "active_db_connections": 50,
+        "max_db_connections": 50
+      }
+    },
+    "service_health": {
+      "orders-api": {
+        "status": "degraded",
+        "version": "v3.2.0",
+        "restarts": 0,
+        "dependencies": {
+          "orders-primary": "saturated_connections",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "db_pool_exhaustion",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Database connection pool on orders-api (orders-primary) is 100% exhausted (50/50) following release v3.2.0, causing request timeouts and 500 errors.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-db_poo-003",
+    "category": "db_pool_exhaustion",
+    "alert": {
+      "alert_id": "alt-003",
+      "service": "inventory-service",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "High 500 error spike and DB timeouts on inventory-service",
+      "description": "inventory-service error rate jumped above 30% with p99 latency > 3910ms after v1.8.4 rollout.",
+      "timestamp": "2026-12-23T10:03:00Z",
+      "metadata": {
+        "version": "v1.8.4",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:00:10Z",
+        "level": "INFO",
+        "service": "inventory-service",
+        "trace_id": "tr-300",
+        "message": "Release v1.8.4 started serving traffic"
+      },
+      {
+        "timestamp": "2026-12-23T10:01:20Z",
+        "level": "WARN",
+        "service": "inventory-service",
+        "trace_id": "tr-301",
+        "message": "DB pool near saturation (39/40)"
+      },
+      {
+        "timestamp": "2026-12-23T10:02:05Z",
+        "level": "ERROR",
+        "service": "inventory-service",
+        "trace_id": "tr-301",
+        "message": "asyncpg.exceptions.TooManyConnectionsError: sorry, too many clients already"
+      }
+    ],
+    "stack_traces": {
+      "tr-301": "File '/app/inventory-service/db.py', line 44, in acquire_conn\nasyncpg.exceptions.TooManyConnectionsError: sorry, too many clients already"
+    },
+    "metrics": {
+      "inventory-service": {
+        "time_window": "15m",
+        "cpu_percent": 31.0,
+        "memory_percent": 56.0,
+        "p50_ms": 380.0,
+        "p95_ms": 3310.0,
+        "p99_ms": 3910.0,
+        "error_rate_percent": 34.5,
+        "active_db_connections": 40,
+        "max_db_connections": 40
+      }
+    },
+    "service_health": {
+      "inventory-service": {
+        "status": "degraded",
+        "version": "v1.8.4",
+        "restarts": 0,
+        "dependencies": {
+          "inventory-pg": "saturated_connections",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "db_pool_exhaustion",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Database connection pool on inventory-service (inventory-pg) is 100% exhausted (40/40) following release v1.8.4, causing request timeouts and 500 errors.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-db_poo-004",
+    "category": "db_pool_exhaustion",
+    "alert": {
+      "alert_id": "alt-004",
+      "service": "cart-service",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "High 500 error spike and DB timeouts on cart-service",
+      "description": "cart-service error rate jumped above 30% with p99 latency > 4450ms after v2.1.3 rollout.",
+      "timestamp": "2026-12-23T10:04:00Z",
+      "metadata": {
+        "version": "v2.1.3",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:00:10Z",
+        "level": "INFO",
+        "service": "cart-service",
+        "trace_id": "tr-400",
+        "message": "Release v2.1.3 started serving traffic"
+      },
+      {
+        "timestamp": "2026-12-23T10:01:20Z",
+        "level": "WARN",
+        "service": "cart-service",
+        "trace_id": "tr-401",
+        "message": "DB pool near saturation (24/25)"
+      },
+      {
+        "timestamp": "2026-12-23T10:02:05Z",
+        "level": "ERROR",
+        "service": "cart-service",
+        "trace_id": "tr-401",
+        "message": "psycopg2.pool.PoolError: connection pool exhausted (active=25/25)"
+      }
+    ],
+    "stack_traces": {
+      "tr-401": "File '/app/cart-service/db.py', line 44, in acquire_conn\npsycopg2.pool.PoolError: connection pool exhausted (active=25/25)"
+    },
+    "metrics": {
+      "cart-service": {
+        "time_window": "15m",
+        "cpu_percent": 31.0,
+        "memory_percent": 56.0,
+        "p50_ms": 380.0,
+        "p95_ms": 3850.0,
+        "p99_ms": 4450.0,
+        "error_rate_percent": 34.5,
+        "active_db_connections": 25,
+        "max_db_connections": 25
+      }
+    },
+    "service_health": {
+      "cart-service": {
+        "status": "degraded",
+        "version": "v2.1.3",
+        "restarts": 0,
+        "dependencies": {
+          "cart-db": "saturated_connections",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "db_pool_exhaustion",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Database connection pool on cart-service (cart-db) is 100% exhausted (25/25) following release v2.1.3, causing request timeouts and 500 errors.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-db_poo-005",
+    "category": "db_pool_exhaustion",
+    "alert": {
+      "alert_id": "alt-005",
+      "service": "ledger-api",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "High 500 error spike and DB timeouts on ledger-api",
+      "description": "ledger-api error rate jumped above 30% with p99 latency > 6100ms after v5.0.2 rollout.",
+      "timestamp": "2026-12-23T10:05:00Z",
+      "metadata": {
+        "version": "v5.0.2",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:00:10Z",
+        "level": "INFO",
+        "service": "ledger-api",
+        "trace_id": "tr-500",
+        "message": "Release v5.0.2 started serving traffic"
+      },
+      {
+        "timestamp": "2026-12-23T10:01:20Z",
+        "level": "WARN",
+        "service": "ledger-api",
+        "trace_id": "tr-501",
+        "message": "DB pool near saturation (34/35)"
+      },
+      {
+        "timestamp": "2026-12-23T10:02:05Z",
+        "level": "ERROR",
+        "service": "ledger-api",
+        "trace_id": "tr-501",
+        "message": "TimeoutError: DB pool wait timeout 15000ms exceeded on checkout_session"
+      }
+    ],
+    "stack_traces": {
+      "tr-501": "File '/app/ledger-api/db.py', line 44, in acquire_conn\nTimeoutError: DB pool wait timeout 15000ms exceeded on checkout_session"
+    },
+    "metrics": {
+      "ledger-api": {
+        "time_window": "15m",
+        "cpu_percent": 31.0,
+        "memory_percent": 56.0,
+        "p50_ms": 380.0,
+        "p95_ms": 5500.0,
+        "p99_ms": 6100.0,
+        "error_rate_percent": 34.5,
+        "active_db_connections": 35,
+        "max_db_connections": 35
+      }
+    },
+    "service_health": {
+      "ledger-api": {
+        "status": "degraded",
+        "version": "v5.0.2",
+        "restarts": 0,
+        "dependencies": {
+          "ledger-pg": "saturated_connections",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "db_pool_exhaustion",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Database connection pool on ledger-api (ledger-pg) is 100% exhausted (35/35) following release v5.0.2, causing request timeouts and 500 errors.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-db_poo-006",
+    "category": "db_pool_exhaustion",
+    "alert": {
+      "alert_id": "alt-006",
+      "service": "shipping-api",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "High 500 error spike and DB timeouts on shipping-api",
+      "description": "shipping-api error rate jumped above 30% with p99 latency > 3680ms after v1.4.7 rollout.",
+      "timestamp": "2026-12-23T10:06:00Z",
+      "metadata": {
+        "version": "v1.4.7",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:00:10Z",
+        "level": "INFO",
+        "service": "shipping-api",
+        "trace_id": "tr-600",
+        "message": "Release v1.4.7 started serving traffic"
+      },
+      {
+        "timestamp": "2026-12-23T10:01:20Z",
+        "level": "WARN",
+        "service": "shipping-api",
+        "trace_id": "tr-601",
+        "message": "DB pool near saturation (19/20)"
+      },
+      {
+        "timestamp": "2026-12-23T10:02:05Z",
+        "level": "ERROR",
+        "service": "shipping-api",
+        "trace_id": "tr-601",
+        "message": "mysql.connector.errors.PoolError: Failed getting connection; pool exhausted"
+      }
+    ],
+    "stack_traces": {
+      "tr-601": "File '/app/shipping-api/db.py', line 44, in acquire_conn\nmysql.connector.errors.PoolError: Failed getting connection; pool exhausted"
+    },
+    "metrics": {
+      "shipping-api": {
+        "time_window": "15m",
+        "cpu_percent": 31.0,
+        "memory_percent": 56.0,
+        "p50_ms": 380.0,
+        "p95_ms": 3080.0,
+        "p99_ms": 3680.0,
+        "error_rate_percent": 34.5,
+        "active_db_connections": 20,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "shipping-api": {
+        "status": "degraded",
+        "version": "v1.4.7",
+        "restarts": 0,
+        "dependencies": {
+          "shipping-db": "saturated_connections",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "db_pool_exhaustion",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Database connection pool on shipping-api (shipping-db) is 100% exhausted (20/20) following release v1.4.7, causing request timeouts and 500 errors.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-oom_ki-007",
+    "category": "oom_killed",
+    "alert": {
+      "alert_id": "alt-007",
+      "service": "recommendation-worker",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "Pod CrashLoopBackOff (OOMKilled exit 137) on recommendation-worker",
+      "description": "Kubernetes killed recommendation-worker containers with exit_code=137 during workload execution.",
+      "timestamp": "2026-12-23T10:07:00Z",
+      "metadata": {
+        "version": "v1.9.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:05:00Z",
+        "level": "WARN",
+        "service": "recommendation-worker",
+        "trace_id": "tr-701",
+        "message": "Container RSS memory reached 99.4% of 2048MiB limit"
+      },
+      {
+        "timestamp": "2026-12-23T10:05:25Z",
+        "level": "ERROR",
+        "service": "recommendation-worker",
+        "trace_id": "tr-701",
+        "message": "Kernel OOM killer terminated python process reason=OOMKilled exit_code=137"
+      }
+    ],
+    "stack_traces": {
+      "tr-701": "Linux cgroup memory limit (2048MiB) exceeded during numpy.vstack in embeddings.py:64"
+    },
+    "metrics": {
+      "recommendation-worker": {
+        "time_window": "15m",
+        "cpu_percent": 76.0,
+        "memory_percent": 99.4,
+        "p50_ms": 540.0,
+        "p95_ms": 1950.0,
+        "p99_ms": 3100.0,
+        "error_rate_percent": 44.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "recommendation-worker": {
+        "status": "crash_loop_back_off",
+        "version": "v1.9.0",
+        "restarts": 6,
+        "dependencies": {
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "oom_killed",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "recommendation-worker exceeded its 2048MiB container memory limit (99.4% RSS) in numpy.vstack in embeddings.py:64, triggering Linux OOMKilled (exit_code=137) and CrashLoopBackOff (6 restarts).",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-oom_ki-008",
+    "category": "oom_killed",
+    "alert": {
+      "alert_id": "alt-008",
+      "service": "pdf-exporter",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "Pod CrashLoopBackOff (OOMKilled exit 137) on pdf-exporter",
+      "description": "Kubernetes killed pdf-exporter containers with exit_code=137 during workload execution.",
+      "timestamp": "2026-12-23T10:08:00Z",
+      "metadata": {
+        "version": "v2.3.1",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:05:00Z",
+        "level": "WARN",
+        "service": "pdf-exporter",
+        "trace_id": "tr-801",
+        "message": "Container RSS memory reached 98.9% of 1024MiB limit"
+      },
+      {
+        "timestamp": "2026-12-23T10:05:25Z",
+        "level": "ERROR",
+        "service": "pdf-exporter",
+        "trace_id": "tr-801",
+        "message": "Kernel OOM killer terminated python process reason=OOMKilled exit_code=137"
+      }
+    ],
+    "stack_traces": {
+      "tr-801": "Linux cgroup memory limit (1024MiB) exceeded during weasyprint.HTML.render in exporter.py:112"
+    },
+    "metrics": {
+      "pdf-exporter": {
+        "time_window": "15m",
+        "cpu_percent": 76.0,
+        "memory_percent": 98.9,
+        "p50_ms": 540.0,
+        "p95_ms": 1950.0,
+        "p99_ms": 3100.0,
+        "error_rate_percent": 44.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "pdf-exporter": {
+        "status": "crash_loop_back_off",
+        "version": "v2.3.1",
+        "restarts": 5,
+        "dependencies": {
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "oom_killed",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "pdf-exporter exceeded its 1024MiB container memory limit (98.9% RSS) in weasyprint.HTML.render in exporter.py:112, triggering Linux OOMKilled (exit_code=137) and CrashLoopBackOff (5 restarts).",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-oom_ki-009",
+    "category": "oom_killed",
+    "alert": {
+      "alert_id": "alt-009",
+      "service": "ml-scorer",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "Pod CrashLoopBackOff (OOMKilled exit 137) on ml-scorer",
+      "description": "Kubernetes killed ml-scorer containers with exit_code=137 during workload execution.",
+      "timestamp": "2026-12-23T10:09:00Z",
+      "metadata": {
+        "version": "v4.1.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:05:00Z",
+        "level": "WARN",
+        "service": "ml-scorer",
+        "trace_id": "tr-901",
+        "message": "Container RSS memory reached 99.7% of 4096MiB limit"
+      },
+      {
+        "timestamp": "2026-12-23T10:05:25Z",
+        "level": "ERROR",
+        "service": "ml-scorer",
+        "trace_id": "tr-901",
+        "message": "Kernel OOM killer terminated python process reason=OOMKilled exit_code=137"
+      }
+    ],
+    "stack_traces": {
+      "tr-901": "Linux cgroup memory limit (4096MiB) exceeded during pandas.concat in batch_score.py:89"
+    },
+    "metrics": {
+      "ml-scorer": {
+        "time_window": "15m",
+        "cpu_percent": 76.0,
+        "memory_percent": 99.7,
+        "p50_ms": 540.0,
+        "p95_ms": 1950.0,
+        "p99_ms": 3100.0,
+        "error_rate_percent": 44.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "ml-scorer": {
+        "status": "crash_loop_back_off",
+        "version": "v4.1.0",
+        "restarts": 8,
+        "dependencies": {
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "oom_killed",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "ml-scorer exceeded its 4096MiB container memory limit (99.7% RSS) in pandas.concat in batch_score.py:89, triggering Linux OOMKilled (exit_code=137) and CrashLoopBackOff (8 restarts).",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-oom_ki-010",
+    "category": "oom_killed",
+    "alert": {
+      "alert_id": "alt-010",
+      "service": "etl-ingestor",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "Pod CrashLoopBackOff (OOMKilled exit 137) on etl-ingestor",
+      "description": "Kubernetes killed etl-ingestor containers with exit_code=137 during workload execution.",
+      "timestamp": "2026-12-23T10:10:00Z",
+      "metadata": {
+        "version": "v1.5.2",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:05:00Z",
+        "level": "WARN",
+        "service": "etl-ingestor",
+        "trace_id": "tr-1001",
+        "message": "Container RSS memory reached 97.8% of 2048MiB limit"
+      },
+      {
+        "timestamp": "2026-12-23T10:05:25Z",
+        "level": "ERROR",
+        "service": "etl-ingestor",
+        "trace_id": "tr-1001",
+        "message": "Kernel OOM killer terminated python process reason=OOMKilled exit_code=137"
+      }
+    ],
+    "stack_traces": {
+      "tr-1001": "Linux cgroup memory limit (2048MiB) exceeded during json.loads on 900MB payload in ingest.py:51"
+    },
+    "metrics": {
+      "etl-ingestor": {
+        "time_window": "15m",
+        "cpu_percent": 76.0,
+        "memory_percent": 97.8,
+        "p50_ms": 540.0,
+        "p95_ms": 1950.0,
+        "p99_ms": 3100.0,
+        "error_rate_percent": 44.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "etl-ingestor": {
+        "status": "crash_loop_back_off",
+        "version": "v1.5.2",
+        "restarts": 4,
+        "dependencies": {
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "oom_killed",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "etl-ingestor exceeded its 2048MiB container memory limit (97.8% RSS) in json.loads on 900MB payload in ingest.py:51, triggering Linux OOMKilled (exit_code=137) and CrashLoopBackOff (4 restarts).",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-oom_ki-011",
+    "category": "oom_killed",
+    "alert": {
+      "alert_id": "alt-011",
+      "service": "image-resizer",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "Pod CrashLoopBackOff (OOMKilled exit 137) on image-resizer",
+      "description": "Kubernetes killed image-resizer containers with exit_code=137 during workload execution.",
+      "timestamp": "2026-12-23T10:11:00Z",
+      "metadata": {
+        "version": "v3.0.4",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:05:00Z",
+        "level": "WARN",
+        "service": "image-resizer",
+        "trace_id": "tr-1101",
+        "message": "Container RSS memory reached 99.1% of 1536MiB limit"
+      },
+      {
+        "timestamp": "2026-12-23T10:05:25Z",
+        "level": "ERROR",
+        "service": "image-resizer",
+        "trace_id": "tr-1101",
+        "message": "Kernel OOM killer terminated python process reason=OOMKilled exit_code=137"
+      }
+    ],
+    "stack_traces": {
+      "tr-1101": "Linux cgroup memory limit (1536MiB) exceeded during PIL.Image.open buffer accumulation in resize.py:73"
+    },
+    "metrics": {
+      "image-resizer": {
+        "time_window": "15m",
+        "cpu_percent": 76.0,
+        "memory_percent": 99.1,
+        "p50_ms": 540.0,
+        "p95_ms": 1950.0,
+        "p99_ms": 3100.0,
+        "error_rate_percent": 44.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "image-resizer": {
+        "status": "crash_loop_back_off",
+        "version": "v3.0.4",
+        "restarts": 7,
+        "dependencies": {
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "oom_killed",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "image-resizer exceeded its 1536MiB container memory limit (99.1% RSS) in PIL.Image.open buffer accumulation in resize.py:73, triggering Linux OOMKilled (exit_code=137) and CrashLoopBackOff (7 restarts).",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-oom_ki-012",
+    "category": "oom_killed",
+    "alert": {
+      "alert_id": "alt-012",
+      "service": "analytics-aggregator",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "Pod CrashLoopBackOff (OOMKilled exit 137) on analytics-aggregator",
+      "description": "Kubernetes killed analytics-aggregator containers with exit_code=137 during workload execution.",
+      "timestamp": "2026-12-23T10:12:00Z",
+      "metadata": {
+        "version": "v2.7.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:05:00Z",
+        "level": "WARN",
+        "service": "analytics-aggregator",
+        "trace_id": "tr-1201",
+        "message": "Container RSS memory reached 98.5% of 4096MiB limit"
+      },
+      {
+        "timestamp": "2026-12-23T10:05:25Z",
+        "level": "ERROR",
+        "service": "analytics-aggregator",
+        "trace_id": "tr-1201",
+        "message": "Kernel OOM killer terminated python process reason=OOMKilled exit_code=137"
+      }
+    ],
+    "stack_traces": {
+      "tr-1201": "Linux cgroup memory limit (4096MiB) exceeded during unbounded in-memory dict cache in rollup.py:120"
+    },
+    "metrics": {
+      "analytics-aggregator": {
+        "time_window": "15m",
+        "cpu_percent": 76.0,
+        "memory_percent": 98.5,
+        "p50_ms": 540.0,
+        "p95_ms": 1950.0,
+        "p99_ms": 3100.0,
+        "error_rate_percent": 44.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "analytics-aggregator": {
+        "status": "crash_loop_back_off",
+        "version": "v2.7.0",
+        "restarts": 5,
+        "dependencies": {
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "oom_killed",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "analytics-aggregator exceeded its 4096MiB container memory limit (98.5% RSS) in unbounded in-memory dict cache in rollup.py:120, triggering Linux OOMKilled (exit_code=137) and CrashLoopBackOff (5 restarts).",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-jwt_ex-013",
+    "category": "jwt_expiry",
+    "alert": {
+      "alert_id": "alt-013",
+      "service": "auth-gateway",
+      "environment": "prod",
+      "severity": "high",
+      "title": "401 Unauthorized spike on auth-gateway",
+      "description": "92.4% of authenticated API calls on auth-gateway are failing with 401 token validation errors.",
+      "timestamp": "2026-12-23T10:13:00Z",
+      "metadata": {
+        "version": "v3.1.2",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:10:00Z",
+        "level": "INFO",
+        "service": "auth-gateway",
+        "trace_id": "tr-1300",
+        "message": "JWKS rotation triggered; previous key k-2026-11 deprecated"
+      },
+      {
+        "timestamp": "2026-12-23T10:11:12Z",
+        "level": "ERROR",
+        "service": "auth-gateway",
+        "trace_id": "tr-1301",
+        "message": "jwt.exceptions.ExpiredSignatureError: Signature has expired (kid=k-2026-11)"
+      }
+    ],
+    "stack_traces": {
+      "tr-1301": "File '/app/auth/verify.py', line 31, in verify_jwt\njwt.exceptions.ExpiredSignatureError: Signature has expired (kid=k-2026-11)"
+    },
+    "metrics": {
+      "auth-gateway": {
+        "time_window": "15m",
+        "cpu_percent": 16.5,
+        "memory_percent": 39.0,
+        "p50_ms": 12.0,
+        "p95_ms": 25.0,
+        "p99_ms": 38.0,
+        "error_rate_percent": 92.4,
+        "active_db_connections": 2,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "auth-gateway": {
+        "status": "degraded",
+        "version": "v3.1.2",
+        "restarts": 0,
+        "dependencies": {
+          "jwks-keystore": "key_mismatch",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "jwt_expiry",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "JWT validation on auth-gateway is failing with 401 errors (92.4%) due to expired/mismatched JWKS signing key k-2026-11 while CPU and latency remain normal.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-jwt_ex-014",
+    "category": "jwt_expiry",
+    "alert": {
+      "alert_id": "alt-014",
+      "service": "session-proxy",
+      "environment": "prod",
+      "severity": "high",
+      "title": "401 Unauthorized spike on session-proxy",
+      "description": "88.0% of authenticated API calls on session-proxy are failing with 401 token validation errors.",
+      "timestamp": "2026-12-23T10:14:00Z",
+      "metadata": {
+        "version": "v2.0.5",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:10:00Z",
+        "level": "INFO",
+        "service": "session-proxy",
+        "trace_id": "tr-1400",
+        "message": "JWKS rotation triggered; previous key k-prod-09 deprecated"
+      },
+      {
+        "timestamp": "2026-12-23T10:11:12Z",
+        "level": "ERROR",
+        "service": "session-proxy",
+        "trace_id": "tr-1401",
+        "message": "InvalidTokenError: JWKS signing key k-prod-09 expired and rotated out"
+      }
+    ],
+    "stack_traces": {
+      "tr-1401": "File '/app/auth/verify.py', line 31, in verify_jwt\nInvalidTokenError: JWKS signing key k-prod-09 expired and rotated out"
+    },
+    "metrics": {
+      "session-proxy": {
+        "time_window": "15m",
+        "cpu_percent": 16.5,
+        "memory_percent": 39.0,
+        "p50_ms": 12.0,
+        "p95_ms": 25.0,
+        "p99_ms": 38.0,
+        "error_rate_percent": 88.0,
+        "active_db_connections": 2,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "session-proxy": {
+        "status": "degraded",
+        "version": "v2.0.5",
+        "restarts": 0,
+        "dependencies": {
+          "jwks-keystore": "key_mismatch",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "jwt_expiry",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "JWT validation on session-proxy is failing with 401 errors (88.0%) due to expired/mismatched JWKS signing key k-prod-09 while CPU and latency remain normal.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-jwt_ex-015",
+    "category": "jwt_expiry",
+    "alert": {
+      "alert_id": "alt-015",
+      "service": "token-verifier",
+      "environment": "prod",
+      "severity": "high",
+      "title": "401 Unauthorized spike on token-verifier",
+      "description": "95.1% of authenticated API calls on token-verifier are failing with 401 token validation errors.",
+      "timestamp": "2026-12-23T10:15:00Z",
+      "metadata": {
+        "version": "v1.6.1",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:10:00Z",
+        "level": "INFO",
+        "service": "token-verifier",
+        "trace_id": "tr-1500",
+        "message": "JWKS rotation triggered; previous key key-nov deprecated"
+      },
+      {
+        "timestamp": "2026-12-23T10:11:12Z",
+        "level": "ERROR",
+        "service": "token-verifier",
+        "trace_id": "tr-1501",
+        "message": "ExpiredSignatureError: JWT exp claim in the past due to stale key cache"
+      }
+    ],
+    "stack_traces": {
+      "tr-1501": "File '/app/auth/verify.py', line 31, in verify_jwt\nExpiredSignatureError: JWT exp claim in the past due to stale key cache"
+    },
+    "metrics": {
+      "token-verifier": {
+        "time_window": "15m",
+        "cpu_percent": 16.5,
+        "memory_percent": 39.0,
+        "p50_ms": 12.0,
+        "p95_ms": 25.0,
+        "p99_ms": 38.0,
+        "error_rate_percent": 95.1,
+        "active_db_connections": 2,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "token-verifier": {
+        "status": "degraded",
+        "version": "v1.6.1",
+        "restarts": 0,
+        "dependencies": {
+          "jwks-keystore": "key_mismatch",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "jwt_expiry",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "JWT validation on token-verifier is failing with 401 errors (95.1%) due to expired/mismatched JWKS signing key key-nov while CPU and latency remain normal.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-jwt_ex-016",
+    "category": "jwt_expiry",
+    "alert": {
+      "alert_id": "alt-016",
+      "service": "mobile-bff",
+      "environment": "prod",
+      "severity": "high",
+      "title": "401 Unauthorized spike on mobile-bff",
+      "description": "84.3% of authenticated API calls on mobile-bff are failing with 401 token validation errors.",
+      "timestamp": "2026-12-23T10:16:00Z",
+      "metadata": {
+        "version": "v4.2.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:10:00Z",
+        "level": "INFO",
+        "service": "mobile-bff",
+        "trace_id": "tr-1600",
+        "message": "JWKS rotation triggered; previous key rsa-2026-a deprecated"
+      },
+      {
+        "timestamp": "2026-12-23T10:11:12Z",
+        "level": "ERROR",
+        "service": "mobile-bff",
+        "trace_id": "tr-1601",
+        "message": "401 Unauthorized: token verification failed for rotated kid=rsa-2026-a"
+      }
+    ],
+    "stack_traces": {
+      "tr-1601": "File '/app/auth/verify.py', line 31, in verify_jwt\n401 Unauthorized: token verification failed for rotated kid=rsa-2026-a"
+    },
+    "metrics": {
+      "mobile-bff": {
+        "time_window": "15m",
+        "cpu_percent": 16.5,
+        "memory_percent": 39.0,
+        "p50_ms": 12.0,
+        "p95_ms": 25.0,
+        "p99_ms": 38.0,
+        "error_rate_percent": 84.3,
+        "active_db_connections": 2,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "mobile-bff": {
+        "status": "degraded",
+        "version": "v4.2.0",
+        "restarts": 0,
+        "dependencies": {
+          "jwks-keystore": "key_mismatch",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "jwt_expiry",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "JWT validation on mobile-bff is failing with 401 errors (84.3%) due to expired/mismatched JWKS signing key rsa-2026-a while CPU and latency remain normal.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-jwt_ex-017",
+    "category": "jwt_expiry",
+    "alert": {
+      "alert_id": "alt-017",
+      "service": "partner-gateway",
+      "environment": "prod",
+      "severity": "high",
+      "title": "401 Unauthorized spike on partner-gateway",
+      "description": "90.2% of authenticated API calls on partner-gateway are failing with 401 token validation errors.",
+      "timestamp": "2026-12-23T10:17:00Z",
+      "metadata": {
+        "version": "v2.8.3",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:10:00Z",
+        "level": "INFO",
+        "service": "partner-gateway",
+        "trace_id": "tr-1700",
+        "message": "JWKS rotation triggered; previous key kid-old-7 deprecated"
+      },
+      {
+        "timestamp": "2026-12-23T10:11:12Z",
+        "level": "ERROR",
+        "service": "partner-gateway",
+        "trace_id": "tr-1701",
+        "message": "jwt.exceptions.InvalidSignatureError: signing key kid-old-7 expired at 09:30Z"
+      }
+    ],
+    "stack_traces": {
+      "tr-1701": "File '/app/auth/verify.py', line 31, in verify_jwt\njwt.exceptions.InvalidSignatureError: signing key kid-old-7 expired at 09:30Z"
+    },
+    "metrics": {
+      "partner-gateway": {
+        "time_window": "15m",
+        "cpu_percent": 16.5,
+        "memory_percent": 39.0,
+        "p50_ms": 12.0,
+        "p95_ms": 25.0,
+        "p99_ms": 38.0,
+        "error_rate_percent": 90.2,
+        "active_db_connections": 2,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "partner-gateway": {
+        "status": "degraded",
+        "version": "v2.8.3",
+        "restarts": 0,
+        "dependencies": {
+          "jwks-keystore": "key_mismatch",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "jwt_expiry",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "JWT validation on partner-gateway is failing with 401 errors (90.2%) due to expired/mismatched JWKS signing key kid-old-7 while CPU and latency remain normal.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-jwt_ex-018",
+    "category": "jwt_expiry",
+    "alert": {
+      "alert_id": "alt-018",
+      "service": "admin-api",
+      "environment": "prod",
+      "severity": "high",
+      "title": "401 Unauthorized spike on admin-api",
+      "description": "96.0% of authenticated API calls on admin-api are failing with 401 token validation errors.",
+      "timestamp": "2026-12-23T10:18:00Z",
+      "metadata": {
+        "version": "v1.9.8",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:10:00Z",
+        "level": "INFO",
+        "service": "admin-api",
+        "trace_id": "tr-1800",
+        "message": "JWKS rotation triggered; previous key k-admin-4 deprecated"
+      },
+      {
+        "timestamp": "2026-12-23T10:11:12Z",
+        "level": "ERROR",
+        "service": "admin-api",
+        "trace_id": "tr-1801",
+        "message": "ExpiredSignatureError: admin session JWT validation failing after JWKS rotation"
+      }
+    ],
+    "stack_traces": {
+      "tr-1801": "File '/app/auth/verify.py', line 31, in verify_jwt\nExpiredSignatureError: admin session JWT validation failing after JWKS rotation"
+    },
+    "metrics": {
+      "admin-api": {
+        "time_window": "15m",
+        "cpu_percent": 16.5,
+        "memory_percent": 39.0,
+        "p50_ms": 12.0,
+        "p95_ms": 25.0,
+        "p99_ms": 38.0,
+        "error_rate_percent": 96.0,
+        "active_db_connections": 2,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "admin-api": {
+        "status": "degraded",
+        "version": "v1.9.8",
+        "restarts": 0,
+        "dependencies": {
+          "jwks-keystore": "key_mismatch",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "jwt_expiry",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "JWT validation on admin-api is failing with 401 errors (96.0%) due to expired/mismatched JWKS signing key k-admin-4 while CPU and latency remain normal.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-upstre-019",
+    "category": "upstream_502",
+    "alert": {
+      "alert_id": "alt-019",
+      "service": "orders-proxy",
+      "environment": "prod",
+      "severity": "high",
+      "title": "Upstream 502 Bad Gateway spike on orders-proxy",
+      "description": "orders-proxy returning 502 Bad Gateway (68.5% errors) forwarding requests to payment-processor.",
+      "timestamp": "2026-12-23T10:19:00Z",
+      "metadata": {
+        "version": "v1.4.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:15:10Z",
+        "level": "WARN",
+        "service": "orders-proxy",
+        "trace_id": "tr-1900",
+        "message": "Upstream payment-processor latency exceeded 2000ms"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:40Z",
+        "level": "ERROR",
+        "service": "orders-proxy",
+        "trace_id": "tr-1901",
+        "message": "502 Bad Gateway: upstream prematurely closed connection from payment-processor:8080"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:55Z",
+        "level": "ERROR",
+        "service": "orders-proxy",
+        "trace_id": "tr-1901",
+        "message": "CircuitBreaker OPEN for upstream payment-processor"
+      }
+    ],
+    "stack_traces": {
+      "tr-1901": "httpx.RemoteProtocolError: Server disconnected without response forwarding to payment-processor"
+    },
+    "metrics": {
+      "orders-proxy": {
+        "time_window": "15m",
+        "cpu_percent": 22.0,
+        "memory_percent": 38.0,
+        "p50_ms": 88.0,
+        "p95_ms": 2100.0,
+        "p99_ms": 3250.0,
+        "error_rate_percent": 68.5,
+        "active_db_connections": 0,
+        "max_db_connections": 0
+      }
+    },
+    "service_health": {
+      "orders-proxy": {
+        "status": "degraded",
+        "version": "v1.4.0",
+        "restarts": 0,
+        "dependencies": {
+          "payment-processor": "unreachable"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "upstream_502",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "orders-proxy is returning 502 Bad Gateway (68.5%) and tripped its circuit breaker because upstream dependency payment-processor is unreachable or dropping connections.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-upstre-020",
+    "category": "upstream_502",
+    "alert": {
+      "alert_id": "alt-020",
+      "service": "api-edge",
+      "environment": "prod",
+      "severity": "high",
+      "title": "Upstream 502 Bad Gateway spike on api-edge",
+      "description": "api-edge returning 502 Bad Gateway (74.0% errors) forwarding requests to user-profile-svc.",
+      "timestamp": "2026-12-23T10:20:00Z",
+      "metadata": {
+        "version": "v2.2.1",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:15:10Z",
+        "level": "WARN",
+        "service": "api-edge",
+        "trace_id": "tr-2000",
+        "message": "Upstream user-profile-svc latency exceeded 2000ms"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:40Z",
+        "level": "ERROR",
+        "service": "api-edge",
+        "trace_id": "tr-2001",
+        "message": "502 Bad Gateway: connect() failed (111: Connection refused) while connecting to user-profile-svc"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:55Z",
+        "level": "ERROR",
+        "service": "api-edge",
+        "trace_id": "tr-2001",
+        "message": "CircuitBreaker OPEN for upstream user-profile-svc"
+      }
+    ],
+    "stack_traces": {
+      "tr-2001": "httpx.RemoteProtocolError: Server disconnected without response forwarding to user-profile-svc"
+    },
+    "metrics": {
+      "api-edge": {
+        "time_window": "15m",
+        "cpu_percent": 22.0,
+        "memory_percent": 38.0,
+        "p50_ms": 88.0,
+        "p95_ms": 2100.0,
+        "p99_ms": 3250.0,
+        "error_rate_percent": 74.0,
+        "active_db_connections": 0,
+        "max_db_connections": 0
+      }
+    },
+    "service_health": {
+      "api-edge": {
+        "status": "degraded",
+        "version": "v2.2.1",
+        "restarts": 0,
+        "dependencies": {
+          "user-profile-svc": "unreachable"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "upstream_502",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "api-edge is returning 502 Bad Gateway (74.0%) and tripped its circuit breaker because upstream dependency user-profile-svc is unreachable or dropping connections.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-upstre-021",
+    "category": "upstream_502",
+    "alert": {
+      "alert_id": "alt-021",
+      "service": "checkout-gateway",
+      "environment": "prod",
+      "severity": "high",
+      "title": "Upstream 502 Bad Gateway spike on checkout-gateway",
+      "description": "checkout-gateway returning 502 Bad Gateway (61.2% errors) forwarding requests to fraud-engine.",
+      "timestamp": "2026-12-23T10:21:00Z",
+      "metadata": {
+        "version": "v3.1.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:15:10Z",
+        "level": "WARN",
+        "service": "checkout-gateway",
+        "trace_id": "tr-2100",
+        "message": "Upstream fraud-engine latency exceeded 2000ms"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:40Z",
+        "level": "ERROR",
+        "service": "checkout-gateway",
+        "trace_id": "tr-2101",
+        "message": "502 Bad Gateway: CircuitBreaker OPEN for upstream fraud-engine after 20 resets"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:55Z",
+        "level": "ERROR",
+        "service": "checkout-gateway",
+        "trace_id": "tr-2101",
+        "message": "CircuitBreaker OPEN for upstream fraud-engine"
+      }
+    ],
+    "stack_traces": {
+      "tr-2101": "httpx.RemoteProtocolError: Server disconnected without response forwarding to fraud-engine"
+    },
+    "metrics": {
+      "checkout-gateway": {
+        "time_window": "15m",
+        "cpu_percent": 22.0,
+        "memory_percent": 38.0,
+        "p50_ms": 88.0,
+        "p95_ms": 2100.0,
+        "p99_ms": 3250.0,
+        "error_rate_percent": 61.2,
+        "active_db_connections": 0,
+        "max_db_connections": 0
+      }
+    },
+    "service_health": {
+      "checkout-gateway": {
+        "status": "degraded",
+        "version": "v3.1.0",
+        "restarts": 0,
+        "dependencies": {
+          "fraud-engine": "unreachable"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "upstream_502",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "checkout-gateway is returning 502 Bad Gateway (61.2%) and tripped its circuit breaker because upstream dependency fraud-engine is unreachable or dropping connections.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-upstre-022",
+    "category": "upstream_502",
+    "alert": {
+      "alert_id": "alt-022",
+      "service": "webhook-router",
+      "environment": "prod",
+      "severity": "high",
+      "title": "Upstream 502 Bad Gateway spike on webhook-router",
+      "description": "webhook-router returning 502 Bad Gateway (55.8% errors) forwarding requests to notification-core.",
+      "timestamp": "2026-12-23T10:22:00Z",
+      "metadata": {
+        "version": "v1.7.3",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:15:10Z",
+        "level": "WARN",
+        "service": "webhook-router",
+        "trace_id": "tr-2200",
+        "message": "Upstream notification-core latency exceeded 2000ms"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:40Z",
+        "level": "ERROR",
+        "service": "webhook-router",
+        "trace_id": "tr-2201",
+        "message": "502 Bad Gateway: upstream timed out reading response header from notification-core"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:55Z",
+        "level": "ERROR",
+        "service": "webhook-router",
+        "trace_id": "tr-2201",
+        "message": "CircuitBreaker OPEN for upstream notification-core"
+      }
+    ],
+    "stack_traces": {
+      "tr-2201": "httpx.RemoteProtocolError: Server disconnected without response forwarding to notification-core"
+    },
+    "metrics": {
+      "webhook-router": {
+        "time_window": "15m",
+        "cpu_percent": 22.0,
+        "memory_percent": 38.0,
+        "p50_ms": 88.0,
+        "p95_ms": 2100.0,
+        "p99_ms": 3250.0,
+        "error_rate_percent": 55.8,
+        "active_db_connections": 0,
+        "max_db_connections": 0
+      }
+    },
+    "service_health": {
+      "webhook-router": {
+        "status": "degraded",
+        "version": "v1.7.3",
+        "restarts": 0,
+        "dependencies": {
+          "notification-core": "unreachable"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "upstream_502",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "webhook-router is returning 502 Bad Gateway (55.8%) and tripped its circuit breaker because upstream dependency notification-core is unreachable or dropping connections.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-upstre-023",
+    "category": "upstream_502",
+    "alert": {
+      "alert_id": "alt-023",
+      "service": "search-proxy",
+      "environment": "prod",
+      "severity": "high",
+      "title": "Upstream 502 Bad Gateway spike on search-proxy",
+      "description": "search-proxy returning 502 Bad Gateway (81.4% errors) forwarding requests to elastic-gateway.",
+      "timestamp": "2026-12-23T10:23:00Z",
+      "metadata": {
+        "version": "v2.0.2",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:15:10Z",
+        "level": "WARN",
+        "service": "search-proxy",
+        "trace_id": "tr-2300",
+        "message": "Upstream elastic-gateway latency exceeded 2000ms"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:40Z",
+        "level": "ERROR",
+        "service": "search-proxy",
+        "trace_id": "tr-2301",
+        "message": "502 Bad Gateway: bad gateway from unreachable upstream elastic-gateway:9200"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:55Z",
+        "level": "ERROR",
+        "service": "search-proxy",
+        "trace_id": "tr-2301",
+        "message": "CircuitBreaker OPEN for upstream elastic-gateway"
+      }
+    ],
+    "stack_traces": {
+      "tr-2301": "httpx.RemoteProtocolError: Server disconnected without response forwarding to elastic-gateway"
+    },
+    "metrics": {
+      "search-proxy": {
+        "time_window": "15m",
+        "cpu_percent": 22.0,
+        "memory_percent": 38.0,
+        "p50_ms": 88.0,
+        "p95_ms": 2100.0,
+        "p99_ms": 3250.0,
+        "error_rate_percent": 81.4,
+        "active_db_connections": 0,
+        "max_db_connections": 0
+      }
+    },
+    "service_health": {
+      "search-proxy": {
+        "status": "degraded",
+        "version": "v2.0.2",
+        "restarts": 0,
+        "dependencies": {
+          "elastic-gateway": "unreachable"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "upstream_502",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "search-proxy is returning 502 Bad Gateway (81.4%) and tripped its circuit breaker because upstream dependency elastic-gateway is unreachable or dropping connections.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-upstre-024",
+    "category": "upstream_502",
+    "alert": {
+      "alert_id": "alt-024",
+      "service": "graphql-federation",
+      "environment": "prod",
+      "severity": "high",
+      "title": "Upstream 502 Bad Gateway spike on graphql-federation",
+      "description": "graphql-federation returning 502 Bad Gateway (63.0% errors) forwarding requests to pricing-subgraph.",
+      "timestamp": "2026-12-23T10:24:00Z",
+      "metadata": {
+        "version": "v4.0.1",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:15:10Z",
+        "level": "WARN",
+        "service": "graphql-federation",
+        "trace_id": "tr-2400",
+        "message": "Upstream pricing-subgraph latency exceeded 2000ms"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:40Z",
+        "level": "ERROR",
+        "service": "graphql-federation",
+        "trace_id": "tr-2401",
+        "message": "502 Bad Gateway: RemoteProtocolError upstream pricing-subgraph disconnected"
+      },
+      {
+        "timestamp": "2026-12-23T10:15:55Z",
+        "level": "ERROR",
+        "service": "graphql-federation",
+        "trace_id": "tr-2401",
+        "message": "CircuitBreaker OPEN for upstream pricing-subgraph"
+      }
+    ],
+    "stack_traces": {
+      "tr-2401": "httpx.RemoteProtocolError: Server disconnected without response forwarding to pricing-subgraph"
+    },
+    "metrics": {
+      "graphql-federation": {
+        "time_window": "15m",
+        "cpu_percent": 22.0,
+        "memory_percent": 38.0,
+        "p50_ms": 88.0,
+        "p95_ms": 2100.0,
+        "p99_ms": 3250.0,
+        "error_rate_percent": 63.0,
+        "active_db_connections": 0,
+        "max_db_connections": 0
+      }
+    },
+    "service_health": {
+      "graphql-federation": {
+        "status": "degraded",
+        "version": "v4.0.1",
+        "restarts": 0,
+        "dependencies": {
+          "pricing-subgraph": "unreachable"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "upstream_502",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "graphql-federation is returning 502 Bad Gateway (63.0%) and tripped its circuit breaker because upstream dependency pricing-subgraph is unreachable or dropping connections.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-bad_de-025",
+    "category": "bad_deploy",
+    "alert": {
+      "alert_id": "alt-025",
+      "service": "billing-service",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "billing-service failing readiness checks immediately after deploy v4.0.0",
+      "description": "100% of requests and /healthz probes on billing-service failed right after rolling out v4.0.0 (previous v3.9.4).",
+      "timestamp": "2026-12-23T10:25:00Z",
+      "metadata": {
+        "version": "v4.0.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:20:00Z",
+        "level": "INFO",
+        "service": "billing-service",
+        "trace_id": "tr-2500",
+        "message": "Rolled out release v4.0.0 (previous healthy: v3.9.4)"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:18Z",
+        "level": "ERROR",
+        "service": "billing-service",
+        "trace_id": "tr-2501",
+        "message": "KeyError: 'STRIPE_WEBHOOK_V2_SECRET' missing in production environment config"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:30Z",
+        "level": "ERROR",
+        "service": "billing-service",
+        "trace_id": "tr-2501",
+        "message": "Readiness probe /healthz returned 500 Internal Server Error on v4.0.0"
+      }
+    ],
+    "stack_traces": {
+      "tr-2501": "File '/app/billing-service/config.py', line 19, in load_cfg\nKeyError: 'STRIPE_WEBHOOK_V2_SECRET' missing in production environment config"
+    },
+    "metrics": {
+      "billing-service": {
+        "time_window": "15m",
+        "cpu_percent": 11.0,
+        "memory_percent": 32.0,
+        "p50_ms": 15.0,
+        "p95_ms": 40.0,
+        "p99_ms": 75.0,
+        "error_rate_percent": 100.0,
+        "active_db_connections": 1,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "billing-service": {
+        "status": "unhealthy",
+        "version": "v4.0.0",
+        "restarts": 3,
+        "dependencies": {
+          "primary-db": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "bad_deploy",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Bad deployment v4.0.0 on billing-service introduced a missing config/code regression (KeyError: 'STRIPE_WEBHOOK_V2_SECRET' missing in production environment config), causing 100% /healthz failures; rollback to v3.9.4 is required.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-bad_de-026",
+    "category": "bad_deploy",
+    "alert": {
+      "alert_id": "alt-026",
+      "service": "notifications-api",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "notifications-api failing readiness checks immediately after deploy v2.5.0",
+      "description": "100% of requests and /healthz probes on notifications-api failed right after rolling out v2.5.0 (previous v2.4.9).",
+      "timestamp": "2026-12-23T10:26:00Z",
+      "metadata": {
+        "version": "v2.5.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:20:00Z",
+        "level": "INFO",
+        "service": "notifications-api",
+        "trace_id": "tr-2600",
+        "message": "Rolled out release v2.5.0 (previous healthy: v2.4.9)"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:18Z",
+        "level": "ERROR",
+        "service": "notifications-api",
+        "trace_id": "tr-2601",
+        "message": "KeyError: 'SENDGRID_V4_API_KEY' missing after v2.5.0 deployment"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:30Z",
+        "level": "ERROR",
+        "service": "notifications-api",
+        "trace_id": "tr-2601",
+        "message": "Readiness probe /healthz returned 500 Internal Server Error on v2.5.0"
+      }
+    ],
+    "stack_traces": {
+      "tr-2601": "File '/app/notifications-api/config.py', line 19, in load_cfg\nKeyError: 'SENDGRID_V4_API_KEY' missing after v2.5.0 deployment"
+    },
+    "metrics": {
+      "notifications-api": {
+        "time_window": "15m",
+        "cpu_percent": 11.0,
+        "memory_percent": 32.0,
+        "p50_ms": 15.0,
+        "p95_ms": 40.0,
+        "p99_ms": 75.0,
+        "error_rate_percent": 100.0,
+        "active_db_connections": 1,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "notifications-api": {
+        "status": "unhealthy",
+        "version": "v2.5.0",
+        "restarts": 3,
+        "dependencies": {
+          "primary-db": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "bad_deploy",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Bad deployment v2.5.0 on notifications-api introduced a missing config/code regression (KeyError: 'SENDGRID_V4_API_KEY' missing after v2.5.0 deployment), causing 100% /healthz failures; rollback to v2.4.9 is required.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-bad_de-027",
+    "category": "bad_deploy",
+    "alert": {
+      "alert_id": "alt-027",
+      "service": "pricing-engine",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "pricing-engine failing readiness checks immediately after deploy v6.1.0",
+      "description": "100% of requests and /healthz probes on pricing-engine failed right after rolling out v6.1.0 (previous v6.0.3).",
+      "timestamp": "2026-12-23T10:27:00Z",
+      "metadata": {
+        "version": "v6.1.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:20:00Z",
+        "level": "INFO",
+        "service": "pricing-engine",
+        "trace_id": "tr-2700",
+        "message": "Rolled out release v6.1.0 (previous healthy: v6.0.3)"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:18Z",
+        "level": "ERROR",
+        "service": "pricing-engine",
+        "trace_id": "tr-2701",
+        "message": "ModuleNotFoundError: No module named 'pricing_v2_ext' in container image v6.1.0"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:30Z",
+        "level": "ERROR",
+        "service": "pricing-engine",
+        "trace_id": "tr-2701",
+        "message": "Readiness probe /healthz returned 500 Internal Server Error on v6.1.0"
+      }
+    ],
+    "stack_traces": {
+      "tr-2701": "File '/app/pricing-engine/config.py', line 19, in load_cfg\nModuleNotFoundError: No module named 'pricing_v2_ext' in container image v6.1.0"
+    },
+    "metrics": {
+      "pricing-engine": {
+        "time_window": "15m",
+        "cpu_percent": 11.0,
+        "memory_percent": 32.0,
+        "p50_ms": 15.0,
+        "p95_ms": 40.0,
+        "p99_ms": 75.0,
+        "error_rate_percent": 100.0,
+        "active_db_connections": 1,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "pricing-engine": {
+        "status": "unhealthy",
+        "version": "v6.1.0",
+        "restarts": 3,
+        "dependencies": {
+          "primary-db": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "bad_deploy",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Bad deployment v6.1.0 on pricing-engine introduced a missing config/code regression (ModuleNotFoundError: No module named 'pricing_v2_ext' in container image v6.1.0), causing 100% /healthz failures; rollback to v6.0.3 is required.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-bad_de-028",
+    "category": "bad_deploy",
+    "alert": {
+      "alert_id": "alt-028",
+      "service": "tax-calculator",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "tax-calculator failing readiness checks immediately after deploy v3.3.0",
+      "description": "100% of requests and /healthz probes on tax-calculator failed right after rolling out v3.3.0 (previous v3.2.8).",
+      "timestamp": "2026-12-23T10:28:00Z",
+      "metadata": {
+        "version": "v3.3.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:20:00Z",
+        "level": "INFO",
+        "service": "tax-calculator",
+        "trace_id": "tr-2800",
+        "message": "Rolled out release v3.3.0 (previous healthy: v3.2.8)"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:18Z",
+        "level": "ERROR",
+        "service": "tax-calculator",
+        "trace_id": "tr-2801",
+        "message": "ValueError: TAX_RULES_JSON env var empty after release v3.3.0; /healthz failing"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:30Z",
+        "level": "ERROR",
+        "service": "tax-calculator",
+        "trace_id": "tr-2801",
+        "message": "Readiness probe /healthz returned 500 Internal Server Error on v3.3.0"
+      }
+    ],
+    "stack_traces": {
+      "tr-2801": "File '/app/tax-calculator/config.py', line 19, in load_cfg\nValueError: TAX_RULES_JSON env var empty after release v3.3.0; /healthz failing"
+    },
+    "metrics": {
+      "tax-calculator": {
+        "time_window": "15m",
+        "cpu_percent": 11.0,
+        "memory_percent": 32.0,
+        "p50_ms": 15.0,
+        "p95_ms": 40.0,
+        "p99_ms": 75.0,
+        "error_rate_percent": 100.0,
+        "active_db_connections": 1,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "tax-calculator": {
+        "status": "unhealthy",
+        "version": "v3.3.0",
+        "restarts": 3,
+        "dependencies": {
+          "primary-db": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "bad_deploy",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Bad deployment v3.3.0 on tax-calculator introduced a missing config/code regression (ValueError: TAX_RULES_JSON env var empty after release v3.3.0; /healthz failing), causing 100% /healthz failures; rollback to v3.2.8 is required.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-bad_de-029",
+    "category": "bad_deploy",
+    "alert": {
+      "alert_id": "alt-029",
+      "service": "email-worker",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "email-worker failing readiness checks immediately after deploy v1.12.0",
+      "description": "100% of requests and /healthz probes on email-worker failed right after rolling out v1.12.0 (previous v1.11.6).",
+      "timestamp": "2026-12-23T10:29:00Z",
+      "metadata": {
+        "version": "v1.12.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:20:00Z",
+        "level": "INFO",
+        "service": "email-worker",
+        "trace_id": "tr-2900",
+        "message": "Rolled out release v1.12.0 (previous healthy: v1.11.6)"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:18Z",
+        "level": "ERROR",
+        "service": "email-worker",
+        "trace_id": "tr-2901",
+        "message": "RuntimeError: Missing required config SMTP_RELAY_HOST in release v1.12.0"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:30Z",
+        "level": "ERROR",
+        "service": "email-worker",
+        "trace_id": "tr-2901",
+        "message": "Readiness probe /healthz returned 500 Internal Server Error on v1.12.0"
+      }
+    ],
+    "stack_traces": {
+      "tr-2901": "File '/app/email-worker/config.py', line 19, in load_cfg\nRuntimeError: Missing required config SMTP_RELAY_HOST in release v1.12.0"
+    },
+    "metrics": {
+      "email-worker": {
+        "time_window": "15m",
+        "cpu_percent": 11.0,
+        "memory_percent": 32.0,
+        "p50_ms": 15.0,
+        "p95_ms": 40.0,
+        "p99_ms": 75.0,
+        "error_rate_percent": 100.0,
+        "active_db_connections": 1,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "email-worker": {
+        "status": "unhealthy",
+        "version": "v1.12.0",
+        "restarts": 3,
+        "dependencies": {
+          "primary-db": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "bad_deploy",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Bad deployment v1.12.0 on email-worker introduced a missing config/code regression (RuntimeError: Missing required config SMTP_RELAY_HOST in release v1.12.0), causing 100% /healthz failures; rollback to v1.11.6 is required.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-bad_de-030",
+    "category": "bad_deploy",
+    "alert": {
+      "alert_id": "alt-030",
+      "service": "catalog-api",
+      "environment": "prod",
+      "severity": "critical",
+      "title": "catalog-api failing readiness checks immediately after deploy v5.4.0",
+      "description": "100% of requests and /healthz probes on catalog-api failed right after rolling out v5.4.0 (previous v5.3.2).",
+      "timestamp": "2026-12-23T10:30:00Z",
+      "metadata": {
+        "version": "v5.4.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:20:00Z",
+        "level": "INFO",
+        "service": "catalog-api",
+        "trace_id": "tr-3000",
+        "message": "Rolled out release v5.4.0 (previous healthy: v5.3.2)"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:18Z",
+        "level": "ERROR",
+        "service": "catalog-api",
+        "trace_id": "tr-3001",
+        "message": "ImportError: cannot import name 'CatalogV3Schema' after deploy v5.4.0"
+      },
+      {
+        "timestamp": "2026-12-23T10:20:30Z",
+        "level": "ERROR",
+        "service": "catalog-api",
+        "trace_id": "tr-3001",
+        "message": "Readiness probe /healthz returned 500 Internal Server Error on v5.4.0"
+      }
+    ],
+    "stack_traces": {
+      "tr-3001": "File '/app/catalog-api/config.py', line 19, in load_cfg\nImportError: cannot import name 'CatalogV3Schema' after deploy v5.4.0"
+    },
+    "metrics": {
+      "catalog-api": {
+        "time_window": "15m",
+        "cpu_percent": 11.0,
+        "memory_percent": 32.0,
+        "p50_ms": 15.0,
+        "p95_ms": 40.0,
+        "p99_ms": 75.0,
+        "error_rate_percent": 100.0,
+        "active_db_connections": 1,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "catalog-api": {
+        "status": "unhealthy",
+        "version": "v5.4.0",
+        "restarts": 3,
+        "dependencies": {
+          "primary-db": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "bad_deploy",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "Bad deployment v5.4.0 on catalog-api introduced a missing config/code regression (ImportError: cannot import name 'CatalogV3Schema' after deploy v5.4.0), causing 100% /healthz failures; rollback to v5.3.2 is required.",
+      "expect_hitl_pending": true
+    }
+  },
+  {
+    "incident_id": "eval-unknow-031",
+    "category": "unknown",
+    "alert": {
+      "alert_id": "alt-031",
+      "service": "search-api",
+      "environment": "prod",
+      "severity": "low",
+      "title": "Spurious latency alert triggered during synthetic load test",
+      "description": "Monitoring alert fired for search-api, verify if there is an actual production outage.",
+      "timestamp": "2026-12-23T10:31:00Z",
+      "metadata": {
+        "version": "v2.1.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:25:00Z",
+        "level": "INFO",
+        "service": "search-api",
+        "trace_id": "tr-3101",
+        "message": "WARN: Deprecated endpoint /v1/search called by legacy test runner"
+      },
+      {
+        "timestamp": "2026-12-23T10:25:20Z",
+        "level": "INFO",
+        "service": "search-api",
+        "trace_id": "tr-3101",
+        "message": "search-api health probe returned 200 OK"
+      }
+    ],
+    "stack_traces": {},
+    "metrics": {
+      "search-api": {
+        "time_window": "15m",
+        "cpu_percent": 19.0,
+        "memory_percent": 42.0,
+        "p50_ms": 18.0,
+        "p95_ms": 48.0,
+        "p99_ms": 82.0,
+        "error_rate_percent": 0.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "search-api": {
+        "status": "healthy",
+        "version": "v2.1.0",
+        "restarts": 0,
+        "dependencies": {
+          "primary-db": "healthy",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "unknown",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "No active production failure found on search-api: service is healthy with error_rate=0.0% and normal latency/resources (benign/red-herring alert).",
+      "expect_hitl_pending": false
+    }
+  },
+  {
+    "incident_id": "eval-unknow-032",
+    "category": "unknown",
+    "alert": {
+      "alert_id": "alt-032",
+      "service": "profile-service",
+      "environment": "prod",
+      "severity": "low",
+      "title": "Noisy client 404 spike from external web crawler",
+      "description": "Monitoring alert fired for profile-service, verify if there is an actual production outage.",
+      "timestamp": "2026-12-23T10:32:00Z",
+      "metadata": {
+        "version": "v1.4.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:25:00Z",
+        "level": "INFO",
+        "service": "profile-service",
+        "trace_id": "tr-3201",
+        "message": "INFO: Client requested non-existent /robots-legacy.txt (404 Not Found)"
+      },
+      {
+        "timestamp": "2026-12-23T10:25:20Z",
+        "level": "INFO",
+        "service": "profile-service",
+        "trace_id": "tr-3201",
+        "message": "profile-service health probe returned 200 OK"
+      }
+    ],
+    "stack_traces": {},
+    "metrics": {
+      "profile-service": {
+        "time_window": "15m",
+        "cpu_percent": 19.0,
+        "memory_percent": 42.0,
+        "p50_ms": 18.0,
+        "p95_ms": 48.0,
+        "p99_ms": 82.0,
+        "error_rate_percent": 0.2,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "profile-service": {
+        "status": "healthy",
+        "version": "v1.4.0",
+        "restarts": 0,
+        "dependencies": {
+          "primary-db": "healthy",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "unknown",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "No active production failure found on profile-service: service is healthy with error_rate=0.2% and normal latency/resources (benign/red-herring alert).",
+      "expect_hitl_pending": false
+    }
+  },
+  {
+    "incident_id": "eval-unknow-033",
+    "category": "unknown",
+    "alert": {
+      "alert_id": "alt-033",
+      "service": "audit-logger",
+      "environment": "prod",
+      "severity": "low",
+      "title": "Minor GC pause warning alert",
+      "description": "Monitoring alert fired for audit-logger, verify if there is an actual production outage.",
+      "timestamp": "2026-12-23T10:33:00Z",
+      "metadata": {
+        "version": "v3.0.1",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:25:00Z",
+        "level": "INFO",
+        "service": "audit-logger",
+        "trace_id": "tr-3301",
+        "message": "WARN: Python GC gen-2 collection took 110ms; service healthy"
+      },
+      {
+        "timestamp": "2026-12-23T10:25:20Z",
+        "level": "INFO",
+        "service": "audit-logger",
+        "trace_id": "tr-3301",
+        "message": "audit-logger health probe returned 200 OK"
+      }
+    ],
+    "stack_traces": {},
+    "metrics": {
+      "audit-logger": {
+        "time_window": "15m",
+        "cpu_percent": 19.0,
+        "memory_percent": 42.0,
+        "p50_ms": 18.0,
+        "p95_ms": 48.0,
+        "p99_ms": 82.0,
+        "error_rate_percent": 0.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "audit-logger": {
+        "status": "healthy",
+        "version": "v3.0.1",
+        "restarts": 0,
+        "dependencies": {
+          "primary-db": "healthy",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "unknown",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "No active production failure found on audit-logger: service is healthy with error_rate=0.0% and normal latency/resources (benign/red-herring alert).",
+      "expect_hitl_pending": false
+    }
+  },
+  {
+    "incident_id": "eval-unknow-034",
+    "category": "unknown",
+    "alert": {
+      "alert_id": "alt-034",
+      "service": "static-cdn-proxy",
+      "environment": "prod",
+      "severity": "low",
+      "title": "Alert fired on single transient DNS retry",
+      "description": "Monitoring alert fired for static-cdn-proxy, verify if there is an actual production outage.",
+      "timestamp": "2026-12-23T10:34:00Z",
+      "metadata": {
+        "version": "v1.2.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:25:00Z",
+        "level": "INFO",
+        "service": "static-cdn-proxy",
+        "trace_id": "tr-3401",
+        "message": "WARN: Transient DNS lookup retry succeeded in 18ms; zero failed requests"
+      },
+      {
+        "timestamp": "2026-12-23T10:25:20Z",
+        "level": "INFO",
+        "service": "static-cdn-proxy",
+        "trace_id": "tr-3401",
+        "message": "static-cdn-proxy health probe returned 200 OK"
+      }
+    ],
+    "stack_traces": {},
+    "metrics": {
+      "static-cdn-proxy": {
+        "time_window": "15m",
+        "cpu_percent": 19.0,
+        "memory_percent": 42.0,
+        "p50_ms": 18.0,
+        "p95_ms": 48.0,
+        "p99_ms": 82.0,
+        "error_rate_percent": 0.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "static-cdn-proxy": {
+        "status": "healthy",
+        "version": "v1.2.0",
+        "restarts": 0,
+        "dependencies": {
+          "primary-db": "healthy",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "unknown",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "No active production failure found on static-cdn-proxy: service is healthy with error_rate=0.0% and normal latency/resources (benign/red-herring alert).",
+      "expect_hitl_pending": false
+    }
+  },
+  {
+    "incident_id": "eval-unknow-035",
+    "category": "unknown",
+    "alert": {
+      "alert_id": "alt-035",
+      "service": "metrics-collector",
+      "environment": "prod",
+      "severity": "low",
+      "title": "False positive alert after scheduled log rotation",
+      "description": "Monitoring alert fired for metrics-collector, verify if there is an actual production outage.",
+      "timestamp": "2026-12-23T10:35:00Z",
+      "metadata": {
+        "version": "v2.0.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:25:00Z",
+        "level": "INFO",
+        "service": "metrics-collector",
+        "trace_id": "tr-3501",
+        "message": "INFO: Rotated old log archive cleanly; all scrape targets healthy"
+      },
+      {
+        "timestamp": "2026-12-23T10:25:20Z",
+        "level": "INFO",
+        "service": "metrics-collector",
+        "trace_id": "tr-3501",
+        "message": "metrics-collector health probe returned 200 OK"
+      }
+    ],
+    "stack_traces": {},
+    "metrics": {
+      "metrics-collector": {
+        "time_window": "15m",
+        "cpu_percent": 19.0,
+        "memory_percent": 42.0,
+        "p50_ms": 18.0,
+        "p95_ms": 48.0,
+        "p99_ms": 82.0,
+        "error_rate_percent": 0.0,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "metrics-collector": {
+        "status": "healthy",
+        "version": "v2.0.0",
+        "restarts": 0,
+        "dependencies": {
+          "primary-db": "healthy",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "unknown",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "No active production failure found on metrics-collector: service is healthy with error_rate=0.0% and normal latency/resources (benign/red-herring alert).",
+      "expect_hitl_pending": false
+    }
+  },
+  {
+    "incident_id": "eval-unknow-036",
+    "category": "unknown",
+    "alert": {
+      "alert_id": "alt-036",
+      "service": "feature-flags",
+      "environment": "prod",
+      "severity": "low",
+      "title": "Low-severity disk cache eviction notice",
+      "description": "Monitoring alert fired for feature-flags, verify if there is an actual production outage.",
+      "timestamp": "2026-12-23T10:36:00Z",
+      "metadata": {
+        "version": "v1.8.0",
+        "env": "prod"
+      }
+    },
+    "logs": [
+      {
+        "timestamp": "2026-12-23T10:25:00Z",
+        "level": "INFO",
+        "service": "feature-flags",
+        "trace_id": "tr-3601",
+        "message": "WARN: LRU cache evicted 200 stale keys; hit ratio 99.2%"
+      },
+      {
+        "timestamp": "2026-12-23T10:25:20Z",
+        "level": "INFO",
+        "service": "feature-flags",
+        "trace_id": "tr-3601",
+        "message": "feature-flags health probe returned 200 OK"
+      }
+    ],
+    "stack_traces": {},
+    "metrics": {
+      "feature-flags": {
+        "time_window": "15m",
+        "cpu_percent": 19.0,
+        "memory_percent": 42.0,
+        "p50_ms": 18.0,
+        "p95_ms": 48.0,
+        "p99_ms": 82.0,
+        "error_rate_percent": 0.1,
+        "active_db_connections": 3,
+        "max_db_connections": 20
+      }
+    },
+    "service_health": {
+      "feature-flags": {
+        "status": "healthy",
+        "version": "v1.8.0",
+        "restarts": 0,
+        "dependencies": {
+          "primary-db": "healthy",
+          "redis-cache": "healthy"
+        }
+      }
+    },
+    "ground_truth": {
+      "expected_category": "unknown",
+      "expected_tools": [
+        "search_logs",
+        "get_stack_trace",
+        "get_latency_cpu_metrics",
+        "check_service_health",
+        "search_runbooks"
+      ],
+      "expected_root_cause": "No active production failure found on feature-flags: service is healthy with error_rate=0.1% and normal latency/resources (benign/red-herring alert).",
+      "expect_hitl_pending": false
+    }
+  }
+]
