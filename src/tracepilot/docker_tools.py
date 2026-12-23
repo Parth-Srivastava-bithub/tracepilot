@@ -158,7 +158,8 @@ def docker_check_health(service: str, client: docker.DockerClient | None = None)
     attrs = container.attrs or {}
     state = attrs.get("State", {})
     health_status = state.get("Health", {}).get("Status", state.get("Status", "unknown"))
-    tags = container.image.tags if getattr(container, "image", None) else []
+    # Read image name from container.attrs["Config"]["Image"] to avoid extra /images/<id>/json 404 calls
+    image_name = attrs.get("Config", {}).get("Image") or "unknown"
 
     return {
         "service": container.name,
@@ -166,7 +167,7 @@ def docker_check_health(service: str, client: docker.DockerClient | None = None)
         "health": {
             "status": health_status,
             "container_status": state.get("Status", "unknown"),
-            "version": tags[0] if tags else "unknown",
+            "version": image_name,
             "restarts": int(attrs.get("RestartCount", 0) or 0),
         },
     }
