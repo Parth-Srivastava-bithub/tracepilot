@@ -104,8 +104,10 @@ export default function App() {
   const toolCalls = report?.telemetry?.tool_calls || [];
 
   const isHealthy = report?.category === "unknown";
-  // Separate log/error evidence from metrics/runbook citations for the Bugs & Errors Found card
-  const bugFindings = citationChecks.filter((c) => c.source_type === "log");
+  // Only show log excerpts under "Bugs & Errors Found" when an actual issue was detected (not healthy 200 OK logs)
+  const bugFindings = isHealthy
+    ? []
+    : citationChecks.filter((c) => c.source_type === "log" && !/200 OK/i.test(c.raw_excerpt));
 
   const logToolCount = toolCalls.filter((t) => t === "search_logs" || t === "get_stack_trace").length;
   const metricsToolCount = toolCalls.filter(
